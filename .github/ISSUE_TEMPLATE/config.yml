@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability in malscope
+    url: https://github.com/oguzpamuk/malscope/security/advisories/new
+    about: Please report vulnerabilities privately (see SECURITY.md), not as a public issue.

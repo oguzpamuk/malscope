@@ -1,0 +1,21 @@
+name: Feature / new check request
+description: Propose a new check, file type, report format or pipeline feature.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What should malscope detect or do?
+      description: For a new check, describe the static indicator, the file types it applies to and a suggested severity.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: ATT&CK technique, vendor write-ups, CVE, format specification.
+  - type: textarea
+    id: fp
+    attributes:
+      label: Expected false positives
+      description: Which legitimate files could trigger it, and how to tell them apart.

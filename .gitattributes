@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.pdf binary
+# Keep design/review docs out of GitHub language statistics
+docs/** linguist-documentation

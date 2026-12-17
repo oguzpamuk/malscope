@@ -1,0 +1,43 @@
+name: Detection quality (false positive / false negative / wrong severity)
+description: A check fired on a clean file, missed something malicious, or the score/severity looks wrong.
+labels: [detection]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach or link live malware samples.** Share the SHA256 and the relevant
+        *finding* from the JSON report (check ID, evidence, location). A harmless reproduction
+        built with `tests/fixtures/builders` is the fastest way to get a fix + regression test.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - False positive (check fired on a benign file)
+        - False negative (malicious behaviour not detected)
+        - Wrong severity / score
+        - Duplicate or confusing finding
+    validations:
+      required: true
+  - type: input
+    id: check
+    attributes:
+      label: Check ID(s)
+      placeholder: e.g. GEN-017, OFF-002, CMB-001
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding / evidence
+      description: The finding block from the Markdown/JSON report, or what you expected to see.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: sha256
+    attributes:
+      label: Sample SHA256
+  - type: textarea
+    id: context
+    attributes:
+      label: Why is this wrong?
+      description: Analyst reasoning, references (ATT&CK, vendor reports), file origin.

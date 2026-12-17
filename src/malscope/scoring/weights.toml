@@ -1,0 +1,68 @@
+# Deterministic scoring weights (det-v1.1.0). Source: 03_AI_SCORING §7.2,
+# ADR-03/17/18/19, 02_CHECK_CATALOG §9, CL §11.3 (example values, NOT calibrated).
+# det-v1.1.0 (ANALYST_REVIEW S1-S5, S9): confidence factor only for explicit
+# confidences, severity caps for rule_ref/score_points bases, high floor 20,
+# ARC-001 rule_ref. Category caps and severity defaults are unchanged.
+version = "det-v1.1.0"
+calibrated = false
+
+[severity_default]           # used when no other point source exists (ADR-18 source 4)
+critical = 25
+high = 15
+medium = 8
+low = 3
+info = 0
+
+[severity_cap]               # max rule_ref/score_points base per severity (ANL-04, S3)
+medium = 10
+low = 5
+
+[floors]                     # score floors besides the critical floor (ANL-05, S4)
+high = 20
+
+[evidence_factor]            # ADR-03 / ADR-17
+"static-code" = 1.0
+"static-structure" = 1.0
+"decoded-string" = 1.0
+"static-string" = 0.7
+"inferred" = 0.5
+
+[confidence_factor]          # explicit finding-level confidence only (PRD FR-25, ANL-01)
+high = 1.0
+medium = 0.85
+low = 0.6
+
+[categories]                 # [min, max] caps (PRD FR-29, ADR-19)
+delivery = [0, 30]
+structure = [0, 30]
+capability = [0, 50]
+signature = [-20, 20]
+meta = [0, 15]
+
+[rules]                      # rule_ref -> base points (CL §11.3 example values; ADR-18 source 3)
+"11.3/delivery/ext_mismatch" = 15
+"11.3/delivery/double_ext_rtlo_icon" = 15
+"11.3/delivery/container_executable" = 15
+"11.3/delivery/email_auth_fail" = 10
+"11.3/delivery/archive_exploit" = 20
+"11.3/structure/packer" = 10
+"11.3/structure/packer_upx" = 5
+"11.3/structure/high_entropy_stub" = 15
+"11.3/structure/section_anomaly" = 10
+"11.3/structure/minimal_imports" = 10
+"11.3/structure/timestamp_versioninfo" = 10
+"11.3/capability/autoexec_doc" = 20
+"11.3/capability/layered_obfuscation" = 15
+"11.3/capability/download_cradle" = 20
+"11.3/capability/injection_shellcode" = 20
+"11.3/capability/persistence" = 10
+"11.3/capability/anti_analysis" = 10
+"11.3/capability/ransomware_logic" = 25
+"11.3/capability/credential_theft" = 20
+"11.3/capability/yara_family_core" = 20
+"11.3/capability/yara_hunting" = 5
+"11.3/signature/unsigned" = 5
+"11.3/signature/invalid_revoked" = 20
+"11.3/signature/valid_trusted" = -20
+"11.3/signature/valid_unknown" = 0
+"meta/prompt_injection_text" = 8

@@ -1,0 +1,1 @@
+"""malscope.checks.str package."""

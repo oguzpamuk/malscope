@@ -1,0 +1,100 @@
+# malscope embedded defaults (05_ARCHITECTURE §16, ADR-08/09).
+#
+# Lowest-precedence source: CLI > MALSCOPE_* env > --config FILE >
+# ~/.config/malscope/config.toml > this file (FR-44). Values must stay equal to
+# the dataclass defaults in config/schema.py and safety/limits.py (unit-tested).
+# Secrets never live here: the AI key is read only from MALSCOPE_AI_API_KEY.
+
+[limits]                                  # PRD NFR-03 + SEC-10 sub-limits
+max_root_size = 536870912                 # 512 MiB
+max_depth = 8
+max_children_per_artifact = 1000
+max_artifacts_per_root = 5000
+max_total_unpacked_bytes = 2147483648     # 2 GiB
+max_compression_ratio = 100
+compression_ratio_min_size = 10485760     # 10 MiB
+root_timeout_s = 300
+check_timeout_s = 10
+memory_bytes = 2147483648
+max_files_per_scan = 10000
+max_child_in_memory = 67108864            # 64 MiB
+max_entry_size = 536870912
+max_decode_layers = 8
+max_pdf_filter_chain = 5
+max_pdf_stream_output = 67108864
+max_archive_entries_listed = 100000
+max_entry_name_bytes = 4096
+regex_window_bytes = 65536
+regex_line_bytes = 16384
+max_strings_per_artifact = 200000
+max_string_chars = 4096
+max_iocs_per_root = 10000
+max_findings_per_root = 5000
+max_parse_depth = 256
+max_ipc_message_bytes = 16777216          # 16 MiB
+max_archive_passwords = 10
+artifact_timeout_s = 120                  # ADR-07 per-artifact watchdog
+max_worker_restarts = 3
+worker_as_multiplier_pct = 150
+worker_cpu_grace_s = 30
+
+[checks]
+enable = []                               # empty = every registered check
+disable = []
+archive_passwords = ["infected", "malware", "virus"]
+yara_rule_dirs = []
+installer_allowlist = []
+
+[checks.params]                           # [checks.params."PE-003"] min_entropy = 7.2
+
+[checks.severity]                         # "GEN-006" = "info"
+
+[scoring]
+policy_profile = "prd"                    # prd | strict
+weights_file = ""                         # empty = packaged weights.toml
+
+[scoring.check_points]                    # "PE-010" = 20
+
+[ai]                                      # ADR-04/05: enabled, key only from env
+enabled = true
+allow_anthropic_env_key = false
+provider = "anthropic"
+model = "claude-sonnet-5-5"
+effort = "medium"
+thinking = "adaptive"
+timeout_s = 60.0
+max_retries = 2
+max_output_tokens = 8000
+prompt_version = "malscope-score-v1.0.0"
+prompt_cache = true
+min_severity = "low"
+share_deterministic = true
+send_hashes = true
+max_payload_bytes = 32768
+max_findings_sent = 80
+max_evidence_chars_per_finding = 256
+divergence_threshold = 30
+critical_floor = 70
+
+[redaction]
+enabled = true
+org_keywords = []
+internal_domains = []
+
+[targeting]
+keywords = []
+
+[ioc]
+allowlist = []
+
+[report]
+formats = ["console", "json"]
+out_dir = "./malscope-reports"
+min_severity = "info"
+tlp = "amber"                             # clear|green|amber|amber+strict|red (SECBUG-11)
+
+[plugins]
+allow = []                                # third-party check distributions (SEC-81)
+
+[paths]
+temp_root = ""                            # empty = system temp dir (0700 subdir)

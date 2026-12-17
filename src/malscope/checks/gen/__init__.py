@@ -1,0 +1,1 @@
+"""malscope.checks.gen package."""

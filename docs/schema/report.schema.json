@@ -1,0 +1,1931 @@
+{
+  "$defs": {
+    "AIScoreResult": {
+      "additionalProperties": false,
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "enum": [
+                "high",
+                "moderate",
+                "low"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "findings_omitted": {
+          "type": "integer"
+        },
+        "findings_sent": {
+          "type": "integer"
+        },
+        "flags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "injection_observed": {
+          "type": "boolean"
+        },
+        "key_findings": {
+          "items": {
+            "$ref": "#/$defs/KeyFinding"
+          },
+          "type": "array"
+        },
+        "latency_ms": {
+          "type": "integer"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "model": {
+          "type": "string"
+        },
+        "payload_bytes": {
+          "type": "integer"
+        },
+        "payload_sha256": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt_version": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string"
+        },
+        "rationale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommended_actions": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "redactions": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "request_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "disabled",
+            "unavailable",
+            "invalid_response",
+            "timeout",
+            "skipped_low_severity",
+            "redaction_failed"
+          ],
+          "type": "string"
+        },
+        "usage": {
+          "$ref": "#/$defs/TokenUsage"
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "malicious",
+                "suspicious",
+                "likely_benign",
+                "inconclusive",
+                "no_static_evidence"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "provider",
+        "model",
+        "prompt_version"
+      ],
+      "type": "object"
+    },
+    "Artifact": {
+      "additionalProperties": false,
+      "properties": {
+        "declared_size": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "depth": {
+          "type": "integer"
+        },
+        "extraction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtractionRecord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "hashes": {
+          "$ref": "#/$defs/Hashes"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name_display": {
+          "type": "string"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "size": {
+          "type": "integer"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "type_info": {
+          "$ref": "#/$defs/TypeInfo"
+        }
+      },
+      "required": [
+        "id",
+        "hashes",
+        "size",
+        "type_info",
+        "name_display",
+        "depth"
+      ],
+      "type": "object"
+    },
+    "ArtifactNode": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "cycle": {
+          "type": "boolean"
+        },
+        "depth": {
+          "type": "integer"
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "extraction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtractionRecord"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "not_analyzed_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "missing_dependency",
+                "disabled_by_config",
+                "limit_reached",
+                "timeout",
+                "parse_failed",
+                "encrypted",
+                "unsafe_runtime"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_node_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "artifact_id",
+        "parent_node_id",
+        "depth",
+        "path"
+      ],
+      "type": "object"
+    },
+    "ArtifactStats": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "error": {
+          "type": "integer"
+        },
+        "evaluated": {
+          "type": "integer"
+        },
+        "hit": {
+          "type": "integer"
+        },
+        "not_applicable": {
+          "type": "integer"
+        },
+        "path": {
+          "type": "string"
+        },
+        "real_type": {
+          "enum": [
+            "pe_exe",
+            "pe_dll",
+            "pe_driver",
+            "dotnet",
+            "elf",
+            "macho",
+            "ole_office",
+            "ooxml",
+            "rtf",
+            "pdf",
+            "onenote",
+            "lnk",
+            "zip",
+            "rar",
+            "7z",
+            "cab",
+            "tar",
+            "gzip",
+            "iso",
+            "vhd",
+            "vhdx",
+            "img",
+            "ps1",
+            "vbs",
+            "vbe",
+            "js",
+            "jse",
+            "bat",
+            "hta",
+            "wsf",
+            "sct",
+            "sh",
+            "py",
+            "php",
+            "cmdline",
+            "html_script",
+            "pdf_js",
+            "vba_source",
+            "html",
+            "svg",
+            "url",
+            "library_ms",
+            "searchconnector_ms",
+            "scf",
+            "msc",
+            "msi",
+            "eml",
+            "apk",
+            "jar",
+            "image",
+            "text",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "skipped": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "path",
+        "real_type",
+        "evaluated",
+        "hit",
+        "skipped",
+        "error",
+        "not_applicable"
+      ],
+      "type": "object"
+    },
+    "CategoryScore": {
+      "additionalProperties": false,
+      "properties": {
+        "cap_max": {
+          "type": "integer"
+        },
+        "cap_min": {
+          "type": "integer"
+        },
+        "capped": {
+          "type": "number"
+        },
+        "category": {
+          "enum": [
+            "delivery",
+            "structure",
+            "capability",
+            "signature",
+            "meta"
+          ],
+          "type": "string"
+        },
+        "raw": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "category",
+        "cap_min",
+        "cap_max",
+        "raw",
+        "capped"
+      ],
+      "type": "object"
+    },
+    "CheckResult": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "check_id": {
+          "type": "string"
+        },
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "type": "integer"
+        },
+        "finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "metrics": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "skip_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "missing_dependency",
+                "disabled_by_config",
+                "limit_reached",
+                "timeout",
+                "parse_failed",
+                "encrypted",
+                "unsafe_runtime"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "hit",
+            "not_applicable",
+            "skipped",
+            "error"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "check_id",
+        "artifact_id",
+        "status"
+      ],
+      "type": "object"
+    },
+    "Contribution": {
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "type": "number"
+        },
+        "base_source": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "delivery",
+            "structure",
+            "capability",
+            "signature",
+            "meta"
+          ],
+          "type": "string"
+        },
+        "check_id": {
+          "type": "string"
+        },
+        "confidence_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "evidence_kind": {
+          "enum": [
+            "static-code",
+            "static-structure",
+            "decoded-string",
+            "static-string",
+            "inferred"
+          ],
+          "type": "string"
+        },
+        "factor": {
+          "type": "number"
+        },
+        "finding_id": {
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "points": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "finding_id",
+        "check_id",
+        "category",
+        "base",
+        "base_source",
+        "evidence_kind",
+        "factor",
+        "points"
+      ],
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "form": {
+          "enum": [
+            "import",
+            "export",
+            "section",
+            "segment",
+            "string",
+            "field",
+            "pattern",
+            "child",
+            "metric",
+            "finding_ref",
+            "bytes",
+            "code"
+          ],
+          "type": "string"
+        },
+        "hex_preview": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            "static-code",
+            "static-structure",
+            "decoded-string",
+            "static-string",
+            "inferred"
+          ],
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "occurrences": {
+          "type": "integer"
+        },
+        "offsets": {
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "pattern_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "raises_severity": {
+          "type": "boolean"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "form",
+        "value"
+      ],
+      "type": "object"
+    },
+    "ExtractionRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "decode_chain": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "extractor": {
+          "type": "string"
+        },
+        "extractor_version": {
+          "type": "string"
+        },
+        "location": {
+          "$ref": "#/$defs/Location"
+        },
+        "name_raw_b64": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name_synthetic": {
+          "type": "boolean"
+        },
+        "password_used": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "extractor",
+        "extractor_version",
+        "location"
+      ],
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "artifact_paths": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "artifact_sha256": {
+          "type": "string"
+        },
+        "attack": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "check_id": {
+          "type": "string"
+        },
+        "check_slug": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "check_version": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        "confidence_source": {
+          "type": "string"
+        },
+        "dedup_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "description": {
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "type": "array"
+        },
+        "evidence_kind": {
+          "enum": [
+            "static-code",
+            "static-structure",
+            "decoded-string",
+            "static-string",
+            "inferred"
+          ],
+          "type": "string"
+        },
+        "evidence_total": {
+          "type": "integer"
+        },
+        "evidence_truncated": {
+          "type": "boolean"
+        },
+        "fp_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "injection_marker": {
+          "type": "boolean"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Location"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recommendation": {
+          "type": "string"
+        },
+        "references": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score_category": {
+          "enum": [
+            "delivery",
+            "structure",
+            "capability",
+            "signature",
+            "meta"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "severity_base": {
+          "enum": [
+            "info",
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "severity_rationale": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "severity_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suppressed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "check_id",
+        "check_version",
+        "title",
+        "severity",
+        "severity_base",
+        "confidence",
+        "evidence_kind",
+        "score_category",
+        "artifact_id",
+        "artifact_sha256",
+        "artifact_paths",
+        "evidence",
+        "description",
+        "recommendation"
+      ],
+      "type": "object"
+    },
+    "FindingStats": {
+      "additionalProperties": false,
+      "properties": {
+        "by_severity": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "risk_relevant": {
+          "type": "integer"
+        },
+        "suppressed": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "suppressed",
+        "by_severity",
+        "risk_relevant"
+      ],
+      "type": "object"
+    },
+    "Hashes": {
+      "additionalProperties": false,
+      "properties": {
+        "extra": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "md5": {
+          "type": "string"
+        },
+        "sha1": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "ssdeep": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tlsh": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "sha256",
+        "md5",
+        "sha1"
+      ],
+      "type": "object"
+    },
+    "IOC": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "type": "string"
+        },
+        "finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "first_offset": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "occurrences": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "artifact_id"
+      ],
+      "type": "object"
+    },
+    "KeyFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "contribution": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "weight": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "direction",
+        "weight",
+        "contribution"
+      ],
+      "type": "object"
+    },
+    "LimitEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "detail": {
+          "type": "string"
+        },
+        "limit": {
+          "enum": [
+            "root_size",
+            "depth",
+            "children_per_artifact",
+            "artifacts_per_root",
+            "total_unpacked_bytes",
+            "compression_ratio",
+            "root_timeout",
+            "check_timeout",
+            "memory",
+            "entry_size",
+            "decode_layers",
+            "pdf_filter_chain",
+            "pdf_stream_output",
+            "archive_entries_listed",
+            "strings",
+            "iocs",
+            "findings",
+            "parse_depth",
+            "ipc_message",
+            "files_per_scan",
+            "artifact_timeout"
+          ],
+          "type": "string"
+        },
+        "observed": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "limit",
+        "threshold",
+        "observed"
+      ],
+      "type": "object"
+    },
+    "Location": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "root",
+            "offset",
+            "archive_entry",
+            "disk_image_entry",
+            "ole_stream",
+            "ooxml_part",
+            "vba_module",
+            "pe_section",
+            "pe_resource",
+            "pe_overlay",
+            "pdf_object",
+            "rtf_object",
+            "lnk_field",
+            "html_element",
+            "text_line",
+            "decoded_blob",
+            "trailing_data"
+          ],
+          "type": "string"
+        },
+        "length": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rva": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "section": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "PolicyAction": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "code": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "before",
+        "after",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "ScanStats": {
+      "additionalProperties": false,
+      "properties": {
+        "artifacts": {
+          "type": "integer"
+        },
+        "by_artifact": {
+          "items": {
+            "$ref": "#/$defs/ArtifactStats"
+          },
+          "type": "array"
+        },
+        "error": {
+          "type": "integer"
+        },
+        "hit": {
+          "type": "integer"
+        },
+        "missing_dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_applicable": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "patterns_evaluated": {
+          "type": "integer"
+        },
+        "registered_checks": {
+          "type": "integer"
+        },
+        "skipped_by_reason": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "skipped_total": {
+          "type": "integer"
+        },
+        "yara_rules_evaluated": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "registered_checks",
+        "artifacts",
+        "passed",
+        "hit",
+        "not_applicable",
+        "skipped_total",
+        "error"
+      ],
+      "type": "object"
+    },
+    "ScoreResult": {
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "items": {
+            "$ref": "#/$defs/CategoryScore"
+          },
+          "type": "array"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "moderate",
+            "low"
+          ],
+          "type": "string"
+        },
+        "contributions": {
+          "items": {
+            "$ref": "#/$defs/Contribution"
+          },
+          "type": "array"
+        },
+        "floor": {
+          "type": "integer"
+        },
+        "floor_reason": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "raw_total": {
+          "type": "integer"
+        },
+        "risk_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "score": {
+          "type": "integer"
+        },
+        "verdict": {
+          "enum": [
+            "malicious",
+            "suspicious",
+            "likely_benign",
+            "inconclusive",
+            "no_static_evidence"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "weights_calibrated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "version",
+        "score",
+        "raw_total",
+        "floor",
+        "floor_reason",
+        "risk_level",
+        "verdict",
+        "confidence",
+        "categories",
+        "contributions"
+      ],
+      "type": "object"
+    },
+    "ScoringResult": {
+      "additionalProperties": false,
+      "properties": {
+        "ai": {
+          "$ref": "#/$defs/AIScoreResult"
+        },
+        "clamped": {
+          "type": "boolean"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "moderate",
+            "low"
+          ],
+          "type": "string"
+        },
+        "deterministic": {
+          "$ref": "#/$defs/ScoreResult"
+        },
+        "final_score": {
+          "type": "integer"
+        },
+        "final_score_source": {
+          "enum": [
+            "ai",
+            "ai_clamped",
+            "deterministic_fallback"
+          ],
+          "type": "string"
+        },
+        "floor": {
+          "type": "integer"
+        },
+        "floor_reason": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "injection_detected": {
+          "type": "boolean"
+        },
+        "policy_applied": {
+          "items": {
+            "$ref": "#/$defs/PolicyAction"
+          },
+          "type": "array"
+        },
+        "risk_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "malicious",
+            "suspicious",
+            "likely_benign",
+            "inconclusive",
+            "no_static_evidence"
+          ],
+          "type": "string"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "final_score",
+        "final_score_source",
+        "clamped",
+        "risk_level",
+        "verdict",
+        "confidence",
+        "deterministic",
+        "ai",
+        "floor"
+      ],
+      "type": "object"
+    },
+    "SecondaryType": {
+      "additionalProperties": false,
+      "properties": {
+        "offset": {
+          "type": "integer"
+        },
+        "type": {
+          "enum": [
+            "pe_exe",
+            "pe_dll",
+            "pe_driver",
+            "dotnet",
+            "elf",
+            "macho",
+            "ole_office",
+            "ooxml",
+            "rtf",
+            "pdf",
+            "onenote",
+            "lnk",
+            "zip",
+            "rar",
+            "7z",
+            "cab",
+            "tar",
+            "gzip",
+            "iso",
+            "vhd",
+            "vhdx",
+            "img",
+            "ps1",
+            "vbs",
+            "vbe",
+            "js",
+            "jse",
+            "bat",
+            "hta",
+            "wsf",
+            "sct",
+            "sh",
+            "py",
+            "php",
+            "cmdline",
+            "html_script",
+            "pdf_js",
+            "vba_source",
+            "html",
+            "svg",
+            "url",
+            "library_ms",
+            "searchconnector_ms",
+            "scf",
+            "msc",
+            "msi",
+            "eml",
+            "apk",
+            "jar",
+            "image",
+            "text",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "offset"
+      ],
+      "type": "object"
+    },
+    "TargetInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "mtime_utc": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name_display": {
+          "type": "string"
+        },
+        "name_raw_b64": {
+          "type": "string"
+        },
+        "sha256_after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sha256_before": {
+          "type": "string"
+        },
+        "size": {
+          "type": "integer"
+        },
+        "zone_identifier": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "name_display",
+        "name_raw_b64",
+        "size",
+        "sha256_before",
+        "sha256_after"
+      ],
+      "type": "object"
+    },
+    "TokenUsage": {
+      "additionalProperties": false,
+      "properties": {
+        "cache_creation_input_tokens": {
+          "type": "integer"
+        },
+        "cache_read_input_tokens": {
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "output_tokens": {
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "ToolInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "catalog_version": {
+          "type": "string"
+        },
+        "config_sha256": {
+          "type": "string"
+        },
+        "dependencies": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": "object"
+        },
+        "python_version": {
+          "type": "string"
+        },
+        "tool_version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "tool_version",
+        "catalog_version",
+        "python_version",
+        "dependencies",
+        "config_sha256"
+      ],
+      "type": "object"
+    },
+    "TypeInfo": {
+      "additionalProperties": false,
+      "properties": {
+        "claimed_extension": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "type": "string"
+        },
+        "real_type": {
+          "enum": [
+            "pe_exe",
+            "pe_dll",
+            "pe_driver",
+            "dotnet",
+            "elf",
+            "macho",
+            "ole_office",
+            "ooxml",
+            "rtf",
+            "pdf",
+            "onenote",
+            "lnk",
+            "zip",
+            "rar",
+            "7z",
+            "cab",
+            "tar",
+            "gzip",
+            "iso",
+            "vhd",
+            "vhdx",
+            "img",
+            "ps1",
+            "vbs",
+            "vbe",
+            "js",
+            "jse",
+            "bat",
+            "hta",
+            "wsf",
+            "sct",
+            "sh",
+            "py",
+            "php",
+            "cmdline",
+            "html_script",
+            "pdf_js",
+            "vba_source",
+            "html",
+            "svg",
+            "url",
+            "library_ms",
+            "searchconnector_ms",
+            "scf",
+            "msc",
+            "msi",
+            "eml",
+            "apk",
+            "jar",
+            "image",
+            "text",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "reasons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "secondary_types": {
+          "items": {
+            "$ref": "#/$defs/SecondaryType"
+          },
+          "type": "array"
+        },
+        "subtype": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "real_type",
+        "confidence"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://malscope.invalid/schema/report-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "analysis_incomplete": {
+      "type": "boolean"
+    },
+    "artifacts": {
+      "items": {
+        "$ref": "#/$defs/Artifact"
+      },
+      "type": "array"
+    },
+    "check_results": {
+      "items": {
+        "$ref": "#/$defs/CheckResult"
+      },
+      "type": "array"
+    },
+    "check_stats": {
+      "$ref": "#/$defs/ScanStats"
+    },
+    "duration_ms": {
+      "type": "integer"
+    },
+    "finding_stats": {
+      "$ref": "#/$defs/FindingStats"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "incomplete_reasons": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "integrity_error": {
+      "type": "boolean"
+    },
+    "iocs": {
+      "items": {
+        "$ref": "#/$defs/IOC"
+      },
+      "type": "array"
+    },
+    "limit_events": {
+      "items": {
+        "$ref": "#/$defs/LimitEvent"
+      },
+      "type": "array"
+    },
+    "limits_effective": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "type": "object"
+    },
+    "reference_time": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "run_id": {
+      "type": "string"
+    },
+    "schema_version": {
+      "const": "malscope.report/1"
+    },
+    "scoring": {
+      "$ref": "#/$defs/ScoringResult"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "target": {
+      "$ref": "#/$defs/TargetInfo"
+    },
+    "tlp": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tool": {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    "tree": {
+      "items": {
+        "$ref": "#/$defs/ArtifactNode"
+      },
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "tool",
+    "target",
+    "started_at",
+    "finished_at",
+    "duration_ms",
+    "artifacts",
+    "tree",
+    "check_results",
+    "findings",
+    "check_stats",
+    "finding_stats",
+    "iocs",
+    "scoring",
+    "limits_effective"
+  ],
+  "title": "malscope.report/1",
+  "type": "object"
+}

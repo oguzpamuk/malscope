@@ -1,0 +1,42 @@
+malscope 0.1.0 · catalog 2026.10 · run d8a2587c660e454e903d33c56de93480  (Method: static analysis only; the sample was not executed.)  [TLP:AMBER]
+
+Target     : invoice_iso_loader.iso
+SHA256     : 487aae605f451a0e6370965a33d0cc1663297acdfa2445ec1992208f1dbec2ff
+Real type  : iso (claimed: .iso)   Size: 46.0 KB
+
+Summary    : 241 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100
+
+Artifacts  : 4  (depth 2)
+  invoice_iso_loader.iso  [iso]
+  ├─ DATA.DLL  [pe_dll]
+  └─ INVOICE.LNK  [lnk]
+     └─ lnk.cmdline  [cmdline]
+
+Checks     : 241 evaluated  (passed 225 · hit 16)
+             not applicable 539 · skipped 0 · error 0
+             Coverage: 100.0%
+
+Findings   : 13  →  critical 1 · high 3 · medium 4 · low 2 · info 3  (excluding 3 suppressed)
+
+  ID      SEV       CHECK    ARTIFACT                    FINDING
+  F-0004  CRITICAL CMB-003  invoice_iso_loader.iso      Container -> LNK -> LOLBin chain
+  F-0001  HIGH     ARC-003  invoice_iso_loader.iso      Executable content inside archive/disk image
+  F-0002  HIGH     ARC-006  invoice_iso_loader.iso      Hidden file next to a visible shortcut/executable
+  F-0010  HIGH     LNK-001  INVOICE.LNK                 Shortcut target is a LOLBin or script interpreter
+  F-0006  MEDIUM   PE-019   DATA.DLL                    Suspicious export names
+  F-0011  MEDIUM   LNK-003  INVOICE.LNK                 Shortcut runs with a hidden/minimised window
+  F-0012  MEDIUM   LNK-004  INVOICE.LNK                 Shortcut uses a remote or document-imitating icon
+  F-0015  MEDIUM   SCR-006  lnk.cmdline                 LOLBin / proxy execution from script
+  F-0007  LOW      PE-028   DATA.DLL                    No Authenticode signature
+  F-0009  LOW      GEN-006  INVOICE.LNK                 High-risk executable file extension
+  … (+3 findings; full list in the JSON/MD/HTML report)
+
+Score      : AI 71/100 (confidence: moderate) · deterministic 71/100 · FINAL 71/100  [source: ai]
+Verdict    : MALICIOUS · risk critical · confidence moderate
+AI rationale (model output; not verified):
+             Mock provider echoed the deterministic baseline; top finding F-0004.
+Key        : F-0004 (increases_risk, moderate), F-0001 (increases_risk, moderate), F-0010 (increases_risk, moderate)
+Actions    : Gather context
+Limitations: Mock provider: no model was consulted
+
+Reports    : example_report.json · example_report.md · example_report.html

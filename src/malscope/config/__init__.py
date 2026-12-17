@@ -1,0 +1,1 @@
+"""malscope.config package."""

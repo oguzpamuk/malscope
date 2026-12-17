@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.venv/
+# scan output (may contain sample-derived data)
+malscope-reports/
+tests/fixtures/generated/*
+!tests/fixtures/generated/.gitignore
+
+# Never commit samples or secrets
+samples/
+malware/
+*.infected.zip
+.env
+*.key
+config.local.toml

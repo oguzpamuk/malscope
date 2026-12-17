@@ -1,0 +1,36 @@
+name: Bug report
+description: The tool crashed, hung, produced a wrong count or a broken report.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never attach or link live malware samples.** Give the SHA256 instead, or a minimal
+        *harmless* reproduction built with `tests/fixtures/builders` (see docs/dev/fixture-builders.md).
+        Security vulnerabilities in malscope itself: do not open an issue, see SECURITY.md.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Command you ran, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Console output / exit code
+      description: Paste the console summary (remove internal hostnames, usernames, file paths if sensitive).
+      render: text
+  - type: input
+    id: sample
+    attributes:
+      label: Sample SHA256 (if relevant)
+      placeholder: e.g. 56c4e7b8...
+  - type: textarea
+    id: env
+    attributes:
+      label: Environment
+      description: Output of `malscope version` (Python version, optional packages, OS).
+      render: text
+    validations:
+      required: true

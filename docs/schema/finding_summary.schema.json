@@ -1,0 +1,286 @@
+{
+  "$id": "https://malscope.invalid/schema/finding_summary-1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "artifact_tree": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "collapsed": {
+            "type": "integer"
+          },
+          "depth": {
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "check_stats": {
+      "additionalProperties": false,
+      "properties": {
+        "analysis_incomplete": {
+          "type": "boolean"
+        },
+        "coverage_ratio": {
+          "type": "number"
+        },
+        "error": {
+          "type": "integer"
+        },
+        "evaluated": {
+          "type": "integer"
+        },
+        "hit": {
+          "type": "integer"
+        },
+        "incomplete_reasons": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "missing_dependencies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "not_applicable": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "integer"
+        },
+        "skipped": {
+          "type": "integer"
+        },
+        "skipped_by_reason": {
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "deterministic": {
+      "additionalProperties": false,
+      "properties": {
+        "categories": {
+          "items": {
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "floor": {
+          "type": "integer"
+        },
+        "floor_reason": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "score": {
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "findings": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "artifact_path": {
+            "type": "string"
+          },
+          "attack": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "check_id": {
+            "type": "string"
+          },
+          "confidence": {
+            "type": "string"
+          },
+          "escalation_reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "untrusted": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "evidence_truncated": {
+            "type": "boolean"
+          },
+          "evidence_type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "injection_marker": {
+            "type": "boolean"
+          },
+          "score_category": {
+            "enum": [
+              "delivery",
+              "structure",
+              "capability",
+              "signature",
+              "meta"
+            ]
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "severity_base": {
+            "enum": [
+              "info",
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ]
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "check_id",
+          "title",
+          "severity",
+          "confidence",
+          "score_category",
+          "evidence_type",
+          "evidence",
+          "evidence_truncated"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "injection_markers": {
+      "additionalProperties": false,
+      "properties": {
+        "detected": {
+          "type": "boolean"
+        },
+        "finding_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "patterns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "detected",
+        "finding_ids",
+        "patterns"
+      ],
+      "type": "object"
+    },
+    "omitted": {
+      "additionalProperties": false,
+      "properties": {
+        "by_severity": {
+          "type": "object"
+        },
+        "count": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count",
+        "by_severity"
+      ],
+      "type": "object"
+    },
+    "sample": {
+      "additionalProperties": false,
+      "properties": {
+        "claimed_extension": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "file_name_masked": {
+          "type": "string"
+        },
+        "real_type": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "size_bytes": {
+          "type": "integer"
+        },
+        "subtype": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "real_type",
+        "size_bytes",
+        "file_name_masked"
+      ],
+      "type": "object"
+    },
+    "schema": {
+      "const": "malscope.finding_summary/1"
+    }
+  },
+  "required": [
+    "schema",
+    "sample",
+    "artifact_tree",
+    "check_stats",
+    "findings",
+    "omitted",
+    "injection_markers"
+  ],
+  "title": "malscope.finding_summary/1",
+  "type": "object"
+}

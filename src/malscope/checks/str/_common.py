@@ -1,0 +1,311 @@
+"""STR family helpers: IOC normalisation/allowlist, secret masking, shared evaluators.
+
+IOC rules (catalog 8.2 intro, CL 7.2): IOCs are lower-cased, re-fanged
+(``hxxp``, ``[.]``), allow-listed domains (XML namespaces, PKI) and the
+configured organisation allowlist are dropped; RFC1918/loopback/link-local and
+version-like strings are not IPs.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import re
+from collections.abc import Iterable, Sequence
+from typing import Final
+
+from malscope.checks.gen._regex import Pat
+from malscope.checks.gen._text import Hit, TextIndex, hit_evidence, search_all, text_index
+from malscope.checks.str import _patterns as sp
+from malscope.core.context import CheckContext
+from malscope.core.modelkeys import TEXT
+from malscope.core.models import Evidence
+
+__all__ = [
+    "ALLOWLIST_DOMAINS",
+    "is_allowlisted",
+    "is_external_ip",
+    "mask_secret",
+    "pattern_evidence",
+    "ransom_note_hits",
+    "refang",
+    "secret_value",
+    "valid_tld",
+]
+
+ALLOWLIST_DOMAINS: Final = frozenset(
+    {
+        "schemas.openxmlformats.org",
+        "schemas.microsoft.com",
+        "www.w3.org",
+        "w3.org",
+        "ns.adobe.com",
+        "purl.org",
+        "ocsp.digicert.com",
+        "crl.microsoft.com",
+        "www.microsoft.com",
+        "ocsp.sectigo.com",
+        "crl.sectigo.com",
+        "ocsp.globalsign.com",
+        "crl.globalsign.net",
+        "ocsp.verisign.com",
+        "crl.verisign.com",
+        "ts-ocsp.ws.symantec.com",
+        "ocsp.usertrust.com",
+        "crl.usertrust.com",
+        "cacerts.digicert.com",
+        "crl3.digicert.com",
+        "crl4.digicert.com",
+    }
+)
+_ALLOW_SUFFIXES: Final = (
+    "schemas.openxmlformats.org",
+    "schemas.microsoft.com",
+    "w3.org",
+    "purl.org",
+)
+
+#: Common generic TLDs; every 2-letter alpha label is accepted as a ccTLD except
+#: :data:`_EXT_LIKE` (file-extension look-alikes). Approximates the IANA list.
+_GTLDS: Final = frozenset(
+    [
+        "com",
+        "net",
+        "org",
+        "info",
+        "biz",
+        "edu",
+        "gov",
+        "mil",
+        "int",
+        "arpa",
+        "io",
+        "co",
+        "me",
+        "xyz",
+        "top",
+        "online",
+        "site",
+        "club",
+        "app",
+        "dev",
+        "cloud",
+        "shop",
+        "store",
+        "tech",
+        "live",
+        "pro",
+        "mobi",
+        "name",
+        "asia",
+        "tel",
+        "travel",
+        "jobs",
+        "icu",
+        "buzz",
+        "monster",
+        "cyou",
+        "rest",
+        "sbs",
+        "cfd",
+        "click",
+        "link",
+        "quest",
+        "lol",
+        "fun",
+        "space",
+        "website",
+        "work",
+        "today",
+        "life",
+        "world",
+        "digital",
+        "network",
+        "email",
+        "support",
+        "services",
+        "solutions",
+        "center",
+        "company",
+        "group",
+        "ltd",
+        "cam",
+        "bar",
+        "ink",
+        "wang",
+        "win",
+        "bid",
+        "loan",
+        "date",
+        "review",
+        "stream",
+        "download",
+        "racing",
+        "party",
+        "trade",
+        "science",
+        "men",
+        "kim",
+        "host",
+        "press",
+        "news",
+        "blog",
+        "page",
+        "zone",
+        "agency",
+        "global",
+        "media",
+        "one",
+        "best",
+        "run",
+        "run",
+        "vip",
+        "art",
+        "fit",
+        "pw",
+        "cc",
+        "tk",
+        "ml",
+        "ga",
+        "cf",
+        "gq",
+    ]
+)
+_EXT_LIKE: Final = frozenset(
+    [
+        "js",
+        "py",
+        "sh",
+        "pl",
+        "cs",
+        "rb",
+        "md",
+        "so",
+        "ps",
+        "vb",
+        "db",
+        "ui",
+        "hh",
+        "dl",
+        "rs",
+        "go",
+        "ts",
+        "ko",
+        "mo",
+        "am",
+        "pm",
+        "lo",
+        "ws",
+    ]
+)
+
+
+def valid_tld(tld: str) -> bool:
+    """Return True if ``tld`` looks like a real top-level domain."""
+    t = tld.lower()
+    if len(t) == 2:
+        return t.isalpha() and t not in _EXT_LIKE
+    return t in _GTLDS
+
+
+def refang(value: str) -> str:
+    """Undo common defanging: ``hxxp``, ``[.]``, ``(.)``, ``[://]``, ``[:]//``."""
+    out = (
+        value.replace("[.]", ".")
+        .replace("(.)", ".")
+        .replace("[://]", "://")
+        .replace("[:]//", "://")
+    )
+    return re.sub(r"^hxxp", "http", out, flags=re.IGNORECASE)
+
+
+def is_allowlisted(host: str, extra: Iterable[str] = ()) -> bool:
+    """Return True for allow-listed hosts (catalog list + configured allowlist)."""
+    h = host.lower().rstrip(".")
+    if h in ALLOWLIST_DOMAINS or any(h == s or h.endswith("." + s) for s in _ALLOW_SUFFIXES):
+        return True
+    return any(h == d.lower() or h.endswith("." + d.lower()) for d in extra if d)
+
+
+_NON_EXTERNAL_V4: Final = tuple(
+    ipaddress.ip_network(n)
+    for n in (
+        "0.0.0.0/8",
+        "10.0.0.0/8",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "224.0.0.0/4",
+        "255.255.255.255/32",
+    )
+)
+
+
+def is_external_ip(value: str | int) -> bool:
+    """True unless the address is RFC1918, loopback, link-local, unspecified or multicast.
+
+    Documentation ranges (RFC 5737) count as external on purpose: test
+    fixtures use them as stand-ins for public addresses (catalog 11.1).
+    """
+    try:
+        ip = ipaddress.ip_address(value)
+    except ValueError:
+        return False
+    if isinstance(ip, ipaddress.IPv4Address):
+        return not any(ip in net for net in _NON_EXTERNAL_V4)
+    return not (
+        ip.is_loopback or ip.is_link_local or ip.is_private or ip.is_unspecified or ip.is_multicast
+    )
+
+
+def mask_secret(value: str, start: int, end: int) -> str:
+    """Replace ``value[start:end]`` by ``<secret:N>`` (N = masked length)."""
+    return f"{value[:start]}<secret:{end - start}>{value[end:]}"
+
+
+_TG_TOKEN_SECRET: Final = re.compile(r":AA[A-Za-z0-9_-]{33}")
+_WEBHOOK_SECRET: Final = re.compile(r"/[A-Za-z0-9_-]{20,70}$")
+
+
+def secret_value(pattern_id: str, matched: str) -> str:
+    """Canonical masked evidence value for STR-005 tokens (reused by NET-006)."""
+    if pattern_id == sp.TELEGRAM_TOKEN.id:
+        m = _TG_TOKEN_SECRET.search(matched)
+        return "telegram bot token " + (
+            mask_secret(matched, m.start() + 1, m.end()) if m else f"<secret:{len(matched)}>"
+        )
+    if pattern_id == sp.TELEGRAM_API.id:
+        cut = matched.lower().find("/bot") + 4
+        return mask_secret(matched, cut, len(matched)) if cut < len(matched) else matched
+    m = _WEBHOOK_SECRET.search(matched)
+    return mask_secret(matched, m.start() + 1, m.end()) if m else matched
+
+
+def pattern_evidence(
+    ctx: CheckContext,
+    pats: Sequence[Pat],
+    idx: TextIndex | None = None,
+) -> tuple[list[Hit], list[Evidence], TextIndex]:
+    """Run ``pats`` over the text view; return hits, evidence and the index."""
+    index = idx or text_index(ctx.model(TEXT))
+    hits = list(search_all(index, pats, ctx))
+    return hits, [hit_evidence(index, h, ctx) for h in hits], index
+
+
+def ransom_note_hits(
+    idx: TextIndex, ctx: CheckContext, window: int = 4096
+) -> list[tuple[str, Hit]]:
+    """Return class-tagged hits inside 4 KB windows holding >= 2 indicator classes (STR-020)."""
+    tagged: list[tuple[str, Hit]] = []
+    for cls, pat in sp.RANSOM_CLASSES.items():
+        tagged.extend((cls, h) for h in search_all(idx, (pat,), ctx))
+    tagged.sort(key=lambda t: t[1].pos)
+    keep: dict[int, tuple[str, Hit]] = {}
+    lo = 0
+    for hi in range(len(tagged)):
+        while tagged[hi][1].pos - tagged[lo][1].pos > window:
+            lo += 1
+        group = tagged[lo : hi + 1]
+        if len({c for c, _ in group}) >= 2:
+            keep.update({h.pos: (c, h) for c, h in group})
+    return [keep[k] for k in sorted(keep)]

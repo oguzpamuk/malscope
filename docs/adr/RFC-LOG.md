@@ -1,0 +1,47 @@
+# RFC / Contract Change Log
+
+Each line: date | WP | file | change (backward-compatible additions only)
+
+2026-10-30 | WP-4 | core/parsed.py | New dataclasses `OfficeSheet(name, kind, state, part=None)` and `OleNativeObject(stream_path, filename, source_path, temp_path, size)` (+ `__all__`)
+2026-10-30 | WP-4 | core/parsed.py | `OleModel` optional fields: `sheets`, `defined_names`, `macro_formulas`, `native_objects`, `field_codes`, `dde_links`, `moniker_urls`, `decrypted_with` (OFF-008/012/013/016/017, RTF-003)
+2026-10-30 | WP-4 | core/parsed.py | `OoxmlModel` optional fields: `sheets`, `defined_names`, `macro_formulas`, `field_codes`, `dde_links`, `activex_clsids`, `ole_progids` (OFF-008/012/014/015/017)
+2026-10-30 | WP-4 | core/parsed.py | `RtfObject` optional fields: `class_name`, `moniker_clsids`, `urls`, `autolink`, `hex_noise`, `native_filename`; `RtfModel`: `field_instructions`, `bin_count`, `control_word_total`, `unknown_control_words`, `ignorable_magics` (RTF-003/004, OFF-012/013)
+2026-10-30 | WP-4 | core/parsed.py | `PdfObject.in_object_stream`; `PdfModel.bytes_after_last_eof`, `PdfModel.decrypted` (PDF-008/009/012)
+2026-10-30 | WP-4 | core/parsed.py | `LnkModel` optional fields: `volume_serial`, `drive_type`, `file_times`, `icon_env_location` (LNK-004/008)
+2026-10-30 | WP-4 | core/parsed.py | `ArchiveListing` optional fields: `volume_info` (ARC-011), `anomaly_entries` (ARC-009)
+2026-10-30 | WP-3 | core/parsed.py | `PeExport.rva` (PE-019 fake export table)
+2026-10-30 | WP-3 | core/parsed.py | `PeModel` optional fields: `linker_major` (PE-030), `debug_entry_types` + `directory_timestamps` (PE-022 REPRO/directory timestamps), `certificate_length` (PE-027 `WIN_CERTIFICATE.dwLength`), `signer_common_names` (PE-040, unverified CNs)
+2026-10-30 | WP-3 | core/parsed.py | `DotnetModel` optional fields: `type_defs`, `method_defs`, `custom_attributes` (NET-001/NET-005)
+2026-10-30 | WP-3 | core/parsed.py | `ElfModel` optional fields: `shoff`, `shentsize`, `shstrndx` (ELF-002), `phoff`, `phentsize` (ELF-003 UPX l_info), `dynsym_exports`, `dynsym_imports` (ELF-004/007)
+2026-10-30 | WP-1 | core/registry.py | New helpers `discover_modules(packages, *, optional, on_error)` (imports analyzer/extractor packages from a fixed list) and `load_attribute(module, attr, *, optional)` (`module:attr` resolution; type detector, worker entry). `importlib` use stays in the registry (SEC-31, seclint)
+2026-10-30 | WP-1 | worker/protocol.py | `WorkerJob.known_node_ids: dict[str, str]` (node key `root` / `<parent_node_id>#<i>` -> node id; node IDs stay stable on resume)
+2026-10-30 | WP-1 | scoring/api.py | `ScorerFactory`, `SCORERS: NamedRegistry[ScorerFactory]`, `DEFAULT_SCORER = "default"`, `SCORER_MODULES = ("malscope.scoring.service",)`: WP-5 registers with `SCORERS.add("default", factory)`; the orchestrator uses it automatically
+2026-10-30 | WP-1 | config/schema.py | `MalscopeConfig.policy_profile: str = "prd"` and `MalscopeConfig.weights_file: str | None = None` (`[scoring]` section, 05_ARCHITECTURE §16)
+2026-10-31 | WP-2 | core/context.py | `ByteView.buffer() -> memoryview` (read-only, zero-copy access; parsers use it with `struct.unpack_from`)
+2026-10-31 | WP-2 | core/parsed.py | `DotnetModel.typelib_guid`, `DotnetModel.stream_names` (ADR-22 minimal .NET metadata: TypeLib GUID, stream names)
+2026-10-31 | WP-2 | core/parsed.py | `ElfModel.modinfo: dict[str, str]` (ELF-008 `.modinfo` license/author/vermagic)
+2026-10-31 | WP-2 | core/parsed.py | `OleModel.storages: tuple[OleStream, ...]` (storage CLSIDs, OFF-014/015) and `OleModel.prog_ids` (`\x01CompObj` ProgIDs)
+2026-10-31 | WP-2 | core/parsed.py | `PdfModel.defects` (`xref_prev_loop`, `filter_chain_too_long:<obj>`; ST-06/14)
+2026-10-31 | WP-2 | core/parsed.py | `LnkModel.link_flags`, `LnkModel.idlist_path`, `LnkModel.extra_block_signatures` (`-1` = no terminal block)
+2026-10-31 | WP-2 | core/parsed.py | `HtmlModel.iframes`, `script_sources`, `downloads`, `hta_attributes`, `root_tag` (HTM-001/006/009, SCR-019/020)
+2026-10-31 | WP-2 | core/parsed.py | Clarification (behaviour, no field change): `PeImport.name_norm` strips only the trailing ANSI/Wide `A`/`W` suffix and keeps `Ex` (`VirtualAllocEx` -> `virtualallocex`), because the catalog sets distinguish `virtualalloc`/`virtualallocex`. `PeModel.tls_callbacks` are RVAs (not VAs). `PeModel.native` is `None` with the stdlib backend.
+2026-10-31 | WP-2 | core/parsed.py | Clarification: `ArchiveListing.anomalies` labels: `prepended_data`, `multiple_eocd`, `concatenated_zip`, `lfh_only_entries`, `lfh_cd_mismatch`, `lfh_missing`, `cd_truncated`, `overlapping_entries`, `trailing_data`, `tar_header_error`, `dir_loop`, `fs_view_mismatch`, `content_not_extracted` (RAR), `listing_unsupported` (7z)
+2026-11-02 | ANL-fix | core/check.py | `CheckSpec`/`CheckMeta` optional `severity_rationale`, `fp_note` (filled at registration from the "Why/Severity/FP" parts of the module docstring; new helper `docstring_notes`) and `CheckSpec.requires_settings` (`not_applicable` if empty, e.g. GEN-020 `yara_rule_dirs`; ANALYST_REVIEW ANL-16/21)
+2026-11-02 | ANL-fix | core/models.py | `Finding.confidence_source` (`explicit`/`derived`, ANL-01), `Finding.severity_rationale`, `Finding.fp_note` (ANL-21); `Contribution.evidence_factor`, `Contribution.confidence_factor` (ANL-22); `ExtractionRecord.name_synthetic` (names invented by the pipeline, ANL-02)
+2026-11-02 | ANL-fix | core/parsed.py | `HtmlModel.nav_links: tuple[(tag, url, has_download)]` (`<a|area href>`, `<form action>`, `<iframe|embed|object>`; HTM-009, ANL-08)
+2026-11-02 | ANL-fix | scoring/weights.toml | `det-v1.1.0`: `[severity_cap]` (medium 10, low 5), `[floors] high = 20`, `rules."11.3/delivery/archive_exploit" = 20`; `Weights.severity_cap`, `Weights.high_floor` optional fields (category caps and severity_default unchanged)
+2026-11-02 | QA-fix | core/deps.py | `EXTRAS` (pyproject extra -> package names) and `dependency_report(declared_only=...)`; `malscope version` lists only packages declared in extras (CODE_REVIEW CR-10)
+2026-11-02 | QA-fix | extractors/base.py | `ExtractionIssue(parse_issue)`: an extractor yields it instead of silently skipping a corrupt container/entry; the walker writes it to `features.parse_errors["extractor:<name>"]` and GEN-012 reports it (CR-07). Helper: `extractors._base.parse_issue`
+2026-11-02 | QA-fix | pipeline/intake.py | `SkippedTarget.explicit` (whether it is a command-line path), `IntakeResult.duplicates`, `describe_target(open_path=)` (a followed symlink is opened through its real path); `orchestrator.BatchResult.duplicates` (QA BUG-01/02/03/17)
+2026-11-02 | QA-fix | config/loader.py | `LoadedConfig.layers` (source, document) pairs; for showing sources in `malscope config show` (QA BUG-15)
+2026-11-02 | QA-fix | safety/defang.py, safety/render.py | `defang(bare_domains=False)` and `for_name()`: for file/artifact names and config keys; URLs/e-mails/IPs are still defanged, a bare `name.ext` such as `Module1.vba` is not (QA BUG-13)
+2026-11-02 | SEC-fix | core/enums.py | `LimitName.ARTIFACT_TIMEOUT = "artifact_timeout"` (check-phase artifact time budget; SECBUG-02); `outcomes._LIMIT_FIELDS` -> `artifact_timeout_s`; schema snapshot updated
+2026-11-02 | SEC-fix | core/models.py | `Report.tlp: str | None = None` (TLP label; SECBUG-11); schema snapshot updated
+2026-11-02 | SEC-fix | config/schema.py | `ReportConfig.tlp = "amber"`, `TLP_LEVELS`, `TLP_NO_HASHES`; `defaults.toml [report] tlp`; validated by the loader (SECBUG-11)
+2026-11-02 | SEC-fix | scoring/decide.py | `decide(..., tlp="amber")`: row 2.5 `tlp_red` -> the AI is not called (SECBUG-11)
+2026-11-02 | SEC-fix | pipeline/engine.py | `CheckEngine.run_artifact(..., deadline=None)`: when the artifact time budget runs out, checks not yet started become `skipped:timeout` ("artifact time budget") + an `artifact_timeout` limit event (SECBUG-02)
+2026-11-02 | SEC-fix | pipeline/aggregate.py | `AggregateInput.exhausted` (artifact -> reason): a counted high "parser resource exhaustion" finding via GEN-022; an `error` status becomes the incomplete reason `check_error:<id>@<artifact>` (SECBUG-02/06)
+2026-11-02 | SEC-fix | worker/supervisor.py | `RootRun.exhausted`; poison escalation (second kill -> `"all"`); LOG accepted before HELLO; a catalog difference is not a violation but the incomplete reason `check_catalog_changed` (SECBUG-02/13/14)
+2026-11-02 | SEC-fix | pipeline/walker.py | `QuarantinedModels`; degraded re-run for a poisoned artifact (`analyze` -> model-free checks, `extract` -> all checks without extraction, `checks`/`all` -> all skipped); check-phase time budget (SECBUG-02)
+2026-11-02 | SEC-fix | analyzers/_zipdir.py | ZIP64 EOCD/locator + zip64 extra; `ZipDirectory.zip64`, `member_ranges`; `ZipCdEntry.data_end` (SECBUG-01/08)
+2026-11-02 | SEC-fix | safety/proc.py, safety/runtime.py, _bootstrap.py | New modules: environment allowlist/wiping, `prctl(PR_SET_DUMPABLE,0)`, `RLIMIT_CORE=0`, wiping the initial env block; Python version baseline, root warning, temp root check/sweep; start-up `sys.path` hardening (SECBUG-04/05/15)

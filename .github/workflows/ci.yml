@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint, types & security lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install dev tools
+        run: python -m pip install -e ".[dev]"
+      - name: ruff
+        run: ruff check src tests tools
+      - name: black
+        run: black --check src tests tools
+      - name: mypy (strict)
+        run: mypy --strict src/malscope
+      - name: seclint (forbidden APIs - eval, pickle, subprocess, extractall ...)
+        run: python tools/seclint.py src
+      - name: Catalog <-> registered checks
+        run: python tools/catalog_sync.py
+
+  test:
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.deps }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+        deps: [stdlib]
+        include:
+          # Optional parsers / YARA / Anthropic SDK installed: the tool must behave the same.
+          - python: "3.13"
+            deps: full
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install (core is stdlib-only)
+        run: python -m pip install -e ".[dev]"
+      - name: Install optional extras
+        if: matrix.deps == 'full'
+        run: python -m pip install -e ".[full]"
+      - name: Run tests
+        # Test fixtures are generated in memory by tests/fixtures/builders (no real malware).
+        run: python -m pytest -q -p no:cacheprovider
+      - name: CLI smoke test
+        run: |
+          malscope version
+          malscope checks list | tail -n 2
+          python tests/fixtures/build_fixtures.py --out "$RUNNER_TEMP/fx"
+          malscope scan "$RUNNER_TEMP/fx" --no-ai --quiet --out-dir "$RUNNER_TEMP/reports"

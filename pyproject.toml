@@ -1,0 +1,231 @@
+[build-system]
+# setuptools is available in most offline/air-gapped analysis environments
+# (``pip install --no-build-isolation -e .`` then needs no network).
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "malscope"
+version = "0.1.0"
+description = "Static malware analysis pipeline: findings, check counts and AI-assisted risk score. Never executes samples."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Oguz Can Pamuk" }]
+keywords = [
+  "malware-analysis", "static-analysis", "reverse-engineering", "threat-intelligence",
+  "dfir", "soc", "pe", "ole", "vba", "pdf", "lnk", "yara", "mitre-attack", "llm",
+]
+classifiers = [
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Topic :: Security",
+  "Intended Audience :: Information Technology",
+  "Intended Audience :: System Administrators",
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+]
+# ADR-10: the core runs on the standard library only.
+dependencies = []
+
+[project.optional-dependencies]
+pe = ["pefile>=2024.8.26"]
+office = ["olefile>=0.47", "oletools>=0.60.2"]
+dotnet = ["dnfile>=0.15"]
+lnk = ["LnkParse3>=1.5"]
+yara = ["yara-python>=4.5"]
+ai = ["anthropic>=0.70"]
+# Not in the ADR-10 list but supported by analyzers when present.
+xml = ["defusedxml>=0.7.1"]
+full = [
+  "malscope[pe,office,dotnet,lnk,yara,ai,xml]",
+]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=5.0",
+  "hypothesis>=6.100",
+  "ruff>=0.6",
+  "black>=24.8",
+  "mypy>=1.11",
+  "bandit>=1.7.9",
+  "pip-audit>=2.7",
+  "import-linter>=2.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/oguzpamuk/malscope"
+Documentation = "https://github.com/oguzpamuk/malscope/tree/main/docs"
+Issues = "https://github.com/oguzpamuk/malscope/issues"
+Changelog = "https://github.com/oguzpamuk/malscope/blob/main/CHANGELOG.md"
+
+[project.scripts]
+malscope = "malscope.cli:main"
+
+# Third-party check packages register here; loaded only if allow-listed (SEC-81).
+[project.entry-points."malscope.checks"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["malscope*"]
+
+[tool.setuptools.package-data]
+malscope = ["config/*.toml", "scoring/*.toml", "scoring/prompts/*.txt", "py.typed"]
+
+# --------------------------------------------------------------------------- #
+# Formatting / linting / typing
+# --------------------------------------------------------------------------- #
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C90", "UP", "S", "TID", "D", "N", "SIM", "RUF", "PTH", "ANN"]
+ignore = [
+  "D203", "D213",          # Google style: D211 + D212
+  "ANN401",                # Any allowed at plugin boundaries
+  "D105", "D107",          # magic methods / __init__ documented on the class
+  "N818",                  # domain exception names (BudgetExceeded, SkipCheck) are intentional
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "ANN"]
+"tools/**" = ["D"]
+# Turkish user-facing headline text (ADR-11: user texts are Turkish).
+"src/malscope/pipeline/summary.py" = ["RUF001", "RUF002"]
+# Scenario byte content: splitting these literals would change the sample bytes.
+"tests/fixtures/build_calibration.py" = ["E501"]
+
+# SEC-30 / 04_SECURITY 3.2 banned APIs (build-breaking).
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pickle".msg = "SEC-30: pickle is banned (use core.serde JSON)"
+"marshal".msg = "SEC-30: marshal is banned"
+"shelve".msg = "SEC-30: shelve is banned"
+"subprocess".msg = "SEC-34: subprocess is banned in MVP"
+"os.system".msg = "SEC-34"
+"os.popen".msg = "SEC-34"
+"os.startfile".msg = "SEC-34"
+"os.execv".msg = "SEC-34"
+"os.execve".msg = "SEC-34"
+"os.spawnv".msg = "SEC-34"
+"os.posix_spawn".msg = "SEC-34"
+"pty".msg = "SEC-34"
+"webbrowser".msg = "SEC-34"
+"tempfile.mktemp".msg = "SEC-22"
+"tarfile.TarFile.extractall".msg = "SEC-42: never extract; use extractfile() via safety.bounded_io"
+"tarfile.TarFile.extract".msg = "SEC-42"
+"zipfile.ZipFile.extractall".msg = "SEC-41"
+"zipfile.ZipFile.extract".msg = "SEC-41"
+"zipfile.Path".msg = "SEC-41"
+"shutil.unpack_archive".msg = "SEC-42"
+"xml.etree".msg = "SEC-40: use defusedxml / safety.xml"
+"xml.dom".msg = "SEC-40"
+"xml.sax".msg = "SEC-40"
+"xml.parsers.expat".msg = "SEC-40"
+"yaml".msg = "ADR-09: config is TOML (tomllib)"
+"runpy".msg = "SEC-31"
+"zipimport".msg = "SEC-31"
+"py_compile".msg = "SEC-31"
+"compileall".msg = "SEC-31"
+"zlib.decompress".msg = "SEC-11: use safety.bounded_io"
+"gzip.decompress".msg = "SEC-11"
+"bz2.decompress".msg = "SEC-11"
+"lzma.decompress".msg = "SEC-11"
+"ast.literal_eval".msg = "SEC-33"
+"ctypes".msg = "SEC-73: native loading banned (allowlist only)"
+"signal.alarm".msg = "SEC-03: use the layered timeout model"
+"requests".msg = "SEC-65: network only in scoring/providers"
+"httpx".msg = "SEC-65"
+"urllib.request".msg = "SEC-65"
+"http.client".msg = "SEC-65"
+"socket".msg = "SEC-65 (worker/netguard.py has an allowlisted import)"
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["malscope"]
+strict = true
+warn_unreachable = true
+disallow_any_explicit = false
+
+[[tool.mypy.overrides]]
+module = ["pefile", "olefile", "oletools.*", "dnfile", "LnkParse3", "yara", "anthropic", "defusedxml.*"]
+ignore_missing_imports = true
+
+# --------------------------------------------------------------------------- #
+# Tests
+# --------------------------------------------------------------------------- #
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+  "security: 04_SECURITY ST-xx cases",
+  "slow: long-running (nightly)",
+  "live: needs a real AI API key (nightly only)",
+  "needs_pefile", "needs_olefile", "needs_oletools", "needs_dnfile",
+  "needs_lnkparse", "needs_yara", "needs_anthropic",
+]
+
+[tool.coverage.run]
+source = ["malscope"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+# --------------------------------------------------------------------------- #
+# Architecture contracts (RV-01, RV-04)
+# --------------------------------------------------------------------------- #
+[tool.importlinter]
+root_package = "malscope"
+
+[[tool.importlinter.contracts]]
+name = "core depends on nothing above it"
+type = "forbidden"
+source_modules = ["malscope.core"]
+forbidden_modules = [
+  "malscope.pipeline", "malscope.worker", "malscope.analyzers", "malscope.extractors",
+  "malscope.checks", "malscope.correlation", "malscope.scoring", "malscope.reporting",
+  "malscope.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "checks only use core + safety"
+type = "forbidden"
+source_modules = ["malscope.checks", "malscope.correlation"]
+forbidden_modules = [
+  "malscope.pipeline", "malscope.worker", "malscope.analyzers", "malscope.extractors",
+  "malscope.scoring", "malscope.reporting", "malscope.cli", "malscope.config",
+]
+
+[[tool.importlinter.contracts]]
+name = "orchestrator never imports sample-touching code (RV-01)"
+type = "forbidden"
+source_modules = ["malscope.scoring", "malscope.reporting", "malscope.cli", "malscope.pipeline", "malscope.correlation"]
+forbidden_modules = ["malscope.analyzers", "malscope.extractors", "malscope.checks"]
+
+[[tool.importlinter.contracts]]
+name = "network libraries only in scoring.providers"
+type = "forbidden"
+source_modules = [
+  "malscope.core", "malscope.pipeline", "malscope.worker", "malscope.analyzers",
+  "malscope.extractors", "malscope.checks", "malscope.reporting", "malscope.cli",
+]
+forbidden_modules = ["anthropic", "httpx", "requests", "urllib.request", "http.client"]
