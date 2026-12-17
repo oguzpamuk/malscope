@@ -147,14 +147,28 @@ def _zip_text(inp: AnalyzerInput) -> TextView:
     return TextView("\n".join(parts), tuple(strings), "utf-8", truncated)
 
 
+#: Minimum printable run kept from binary PDF streams (fonts, images); shorter
+#: islands are random glyph/pixel bytes (e.g. ``{3.nB`` read as a domain).
+_BINARY_MIN_RUN = re.compile(rb"[\x20-\x7e\t]{8,}")
+
+
+def printable_runs(data: bytes) -> bytes:
+    """Blank everything but printable runs of 8+ bytes; offsets are preserved."""
+    out = bytearray(b"\n" * len(data))
+    for m in _BINARY_MIN_RUN.finditer(data):
+        out[m.start() : m.end()] = m.group()
+    return bytes(out)
+
+
 def _pdf_text(inp: AnalyzerInput) -> TextView:
     from malscope.analyzers.pdf import iter_decoded_streams
 
     raw, truncated = extract_strings(inp.data, inp.budget, inp.limits)
     strings = list(raw)
     texts = [s.value for s in raw]
-    for obj_id, decoded in iter_decoded_streams(inp.data, inp.budget, inp.limits):
-        text = decoded[: inp.limits.max_string_chars * 16].decode("latin-1")
+    for obj_id, decoded, binary in iter_decoded_streams(inp.data, inp.budget, inp.limits):
+        chunk = decoded[: inp.limits.max_string_chars * 16]
+        text = (printable_runs(chunk) if binary else chunk).decode("latin-1")
         texts.append(text)
         strings.append(
             TextString(text[: inp.limits.max_string_chars], 0, "decoded", f"obj:{obj_id}")

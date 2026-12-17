@@ -8,10 +8,11 @@ from tests.fixtures.builders import ole, ooxml, pdf, rtf
 from malscope.analyzers._cfb import Cfb
 from malscope.analyzers._ovba import ovba_decompress, parse_dir_stream
 from malscope.analyzers.builtin import analyze_bytes
-from malscope.analyzers.pdf import normalize_name
+from malscope.analyzers.pdf import is_binary_stream, normalize_name
+from malscope.analyzers.text import printable_runs
 from malscope.core.errors import ParseFailed
 from malscope.core.filetypes import FileType as F
-from malscope.core.modelkeys import OLE, OOXML, PDF, RTF
+from malscope.core.modelkeys import OLE, OOXML, PDF, RTF, TEXT
 from malscope.safety.limits import Limits
 
 VBA = 'Sub AutoOpen()\n  MsgBox "malscope-test"\nEnd Sub\n'
@@ -226,3 +227,23 @@ def test_pdf_name_normalization_and_missing_header():
     assert normalize_name(b"/A#zz") == "/A#zz"
     with pytest.raises(ParseFailed):
         analyze_bytes(PDF, b"x" * 2000, type_hint=F.PDF)
+
+
+def test_pdf_font_and_image_streams_keep_only_long_printable_runs():
+    b = pdf.PdfBuilder()
+    glyphs = b"\x01=Q{3.nB\x87\x90 hxxp://font.example.invalid/x \x00"
+    font = b.add("<< /Length1 64 >>", glyphs, ("FlateDecode",))
+    content = b.add("<< >>", b"BT (see c2.example.com) Tj ET", ("FlateDecode",))
+    root = b.add(f"<< /Type /Catalog /X [{font} 0 R {content} 0 R] >>")
+    text = analyze_bytes(TEXT, b.build(root), type_hint=F.PDF).text
+    assert "3.nB" not in text and "hxxp://font.example.invalid/x" in text
+    assert "c2.example.com" in text
+
+
+def test_binary_stream_detection_and_printable_runs():
+    assert is_binary_stream(b"<< /Length 10 /Length1 9 >>")
+    assert is_binary_stream(b"<< /Type /XObject /Subtype /Image /Width 2 >>")
+    assert is_binary_stream(b"<< /Subtype /Type1C >>")
+    assert not is_binary_stream(b"<< /Length 10 /Filter /FlateDecode >>")
+    out = printable_runs(b"ab\x00{3.nB\x01abcdefgh\x02")
+    assert out == b"\n" * 9 + b"abcdefgh\n" and len(out) == 18

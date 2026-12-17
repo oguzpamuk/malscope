@@ -128,6 +128,13 @@ def test_str001_iocs_and_allowlist() -> None:
     assert run(s001.str_network_iocs, neg).status is PASSED
 
 
+def test_str001_two_letter_tld_must_be_a_real_cctld() -> None:
+    # ``3.nB`` came from glyph bytes in an embedded PDF font: ``nb`` is no ccTLD.
+    assert run(s001.str_network_iocs, "=Q{3.nB x.qq a.zz").status is PASSED
+    v = values(run(s001.str_network_iocs, "mirror.example.tr cdn.example.de bit.ly"))
+    assert v == ["mirror.example.tr", "cdn.example.de", "bit.ly"]
+
+
 def test_str001_configured_allowlist() -> None:
     settings = ScanSettings(ioc_allowlist=("corp.example",))
     assert (

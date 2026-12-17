@@ -512,7 +512,7 @@ Every check has the same structure:
 
 #### STR-001 — Network IOCs (URL / domain / IP)
 `Type:` * · `Sev.:` info · `Cat.:` meta · `ATT&CK:` — · `Lib:` stdlib · `Priority:` MVP · `CL:` 3.5, 7.1
-- **Logic:** URL `\b(?:https?|ftp|wss?)://[^\s"'<>\\^`{|}]{4,2048}`, bare domain `\b(?:[a-z0-9-]{1,63}\.)+(?:[a-z]{2,24})\b` (the TLD is validated against the IANA list; file-extension-like `.exe`, `.dll`, `.js` do not count as TLDs), IPv4 `\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b`. Hit if there is ≥ 1 IOC outside the allowlist. Evidence is defanged and the role field is written as `unknown` (CL 7.3).
+- **Logic:** URL `\b(?:https?|ftp|wss?)://[^\s"'<>\\^`{|}]{4,2048}`, bare domain `\b(?:[a-z0-9-]{1,63}\.)+(?:[a-z]{2,24})\b` (the TLD is validated: a two-letter TLD must be a delegated ccTLD, so `3.nb` is not a domain; file-extension-like `.exe`, `.dll`, `.js` do not count as TLDs). In PDFs, decoded font-program and image streams contribute only printable runs of 8+ bytes, so random glyph bytes are not read as indicators, IPv4 `\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b`. Hit if there is ≥ 1 IOC outside the allowlist. Evidence is defanged and the role field is written as `unknown` (CL 7.3).
 - **Rationale:** Context and the IOC list. Not a risk on its own (PRD FR-26: "contains a URL → low/info").
 - **FP:** Not applicable (info).
 

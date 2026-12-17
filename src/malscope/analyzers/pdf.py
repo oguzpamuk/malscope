@@ -39,6 +39,7 @@ __all__ = [
     "KEYWORDS",
     "analyze_pdf",
     "decode_stream",
+    "is_binary_stream",
     "iter_decoded_streams",
     "normalize_name",
     "scan_objects",
@@ -508,17 +509,33 @@ def _encrypted(data: bytes, objs: list[_RawObj]) -> bool:
     return any(b"/XRef" in o.dict_bytes and b"/Encrypt" in o.dict_bytes for o in objs)
 
 
+#: Stream dictionaries whose payload is binary data, not text: embedded font
+#: programs (``/Length1``-``/Length3``, CFF/OpenType ``/Subtype``) and images.
+_BINARY_STREAM = re.compile(
+    rb"/Length[123]\b|/Subtype\s{0,16}/(?:Image|Type1C|CIDFontType0C|OpenType)\b"
+)
+
+
+def is_binary_stream(dict_bytes: bytes) -> bool:
+    """True if the stream dictionary describes a font program or an image."""
+    return _BINARY_STREAM.search(dict_bytes[:4096]) is not None
+
+
 def iter_decoded_streams(
     data: ByteView, budget: Budget, limits: Limits
-) -> Iterator[tuple[int, bytes]]:
-    """Yield ``(obj_id, decoded)`` for every decodable stream (text view, extractors)."""
+) -> Iterator[tuple[int, bytes, bool]]:
+    """Yield ``(obj_id, decoded, binary)`` for every decodable stream.
+
+    ``binary`` marks font programs and images (:func:`is_binary_stream`); the
+    text view keeps only long printable runs from those.
+    """
     raw = data.read(0, data.size)
     for obj in scan_objects(raw, budget):
         if obj.stream_offset is None:
             continue
         decoded = _safe_decode(raw, obj, budget, limits)
         if decoded is not None:
-            yield obj.obj_id, decoded
+            yield obj.obj_id, decoded, is_binary_stream(obj.dict_bytes)
 
 
 def _model_objects(objs: list[_RawObj]) -> tuple[list[PdfObject], dict[str, int]]:

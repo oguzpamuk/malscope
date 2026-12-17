@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **STR-001 false domains from PDF fonts**: a two-letter TLD now has to be a delegated country-code TLD (`3.nb` is no longer reported), and decoded PDF font-program and image streams add only printable runs of 8+ bytes to the text view instead of their raw glyph/pixel bytes.
+
 ## [0.1.0] — 2026-11-02
 
 First public release (MVP).
