@@ -15,8 +15,24 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
 
-from malscope.core.enums import AIStatus, CheckStatus, EvidenceForm, Severity, Verdict
-from malscope.core.models import AIScoreResult, CheckResult, Evidence, Finding, Report
+from malscope.core.enums import (
+    AIStatus,
+    CheckStatus,
+    EvidenceForm,
+    IntelStatus,
+    IntelVerdict,
+    Severity,
+    Verdict,
+)
+from malscope.core.models import (
+    AIScoreResult,
+    CheckResult,
+    Evidence,
+    Finding,
+    IntelIndicator,
+    IntelResult,
+    Report,
+)
 
 __all__ = [
     "AI_DISCLAIMER",
@@ -34,6 +50,10 @@ __all__ = [
     "grouped_problems",
     "headline",
     "human_size",
+    "intel_indicators",
+    "intel_result_text",
+    "intel_summary",
+    "intel_verdict_text",
     "problem_results",
     "score_line",
     "severity_counts_text",
@@ -334,3 +354,83 @@ def tree_lines(report: Report, max_lines: int = 30) -> tuple[list[TreeLine], int
 
     walk(children.get(None, []), "", True)
     return out[:max_lines], max(len(out) - max_lines, 0)
+
+
+# --------------------------------------------------------------------------- #
+# Threat intelligence
+# --------------------------------------------------------------------------- #
+_INTEL_VERDICT: Final = {
+    IntelVerdict.MALICIOUS: "MALICIOUS",
+    IntelVerdict.SUSPICIOUS: "SUSPICIOUS",
+    IntelVerdict.CLEAN: "clean",
+    IntelVerdict.NOT_FOUND: "not found",
+    IntelVerdict.ERROR: "error",
+    IntelVerdict.SKIPPED: "skipped",
+}
+_INTEL_SOURCE: Final = {
+    "virustotal": "VirusTotal",
+    "malwarebazaar": "MalwareBazaar",
+    "urlhaus": "URLhaus",
+    "threatfox": "ThreatFox",
+    "abuseipdb": "AbuseIPDB",
+}
+
+
+def intel_verdict_text(verdict: IntelVerdict) -> str:
+    """``MALICIOUS`` / ``SUSPICIOUS`` / ``clean`` / ``not found`` / ``error`` / ``skipped``."""
+    return _INTEL_VERDICT[verdict]
+
+
+def intel_source_name(source: str) -> str:
+    """Display name of a provider id."""
+    return _INTEL_SOURCE.get(source, source)
+
+
+def intel_result_text(result: IntelResult) -> str:
+    """One provider's answer, e.g. ``VirusTotal 45/72 (trojan.agenttesla)``.
+
+    The label is provider-supplied (untrusted); renderers escape the whole text.
+    """
+    name = intel_source_name(result.source)
+    v = result.verdict
+    if v in (IntelVerdict.ERROR, IntelVerdict.SKIPPED):
+        text = f"{name} {_INTEL_VERDICT[v]}" + (f" ({result.note})" if result.note else "")
+    elif result.source == "virustotal" and result.total:
+        text = f"{name} {result.detections or 0}/{result.total}"
+    elif v is IntelVerdict.NOT_FOUND:
+        text = f"{name} not found"
+    else:
+        text = f"{name} {_INTEL_VERDICT[v]}"
+    if result.label and v not in (IntelVerdict.ERROR, IntelVerdict.SKIPPED):
+        text += f" ({result.label})"
+    return text + (" [cached]" if result.cached else "")
+
+
+def intel_indicators(report: Report) -> tuple[IntelIndicator, ...]:
+    """Looked-up indicators, worst verdict first (stable within a verdict)."""
+    ti = report.threat_intel
+    if ti is None:
+        return ()
+    return tuple(sorted(ti.indicators, key=lambda i: i.verdict.rank))
+
+
+def intel_summary(report: Report) -> str | None:
+    """One line for the threat-intelligence stage, ``None`` when it did not run."""
+    ti = report.threat_intel
+    if ti is None:
+        return None
+    if ti.status is not IntelStatus.DONE:
+        text = f"not used: {ti.reason}" if ti.reason else f"not used ({ti.status.value})"
+        if ti.status is IntelStatus.NO_CANDIDATES and ti.not_selected:
+            text += f" ({ti.not_selected} IOC(s) below the importance threshold)"
+        return text
+    counts: dict[IntelVerdict, int] = defaultdict(int)
+    for ind in ti.indicators:
+        counts[ind.verdict] += 1
+    parts = [f"{len(ti.indicators)} indicator(s) looked up"]
+    parts += [f"{n} {_INTEL_VERDICT[v]}" for v in IntelVerdict for n in [counts[v]] if n]
+    sources = ", ".join(intel_source_name(p) for p in ti.providers)
+    text = " · ".join(parts) + f" ({sources})"
+    if ti.not_selected:
+        text += f" · {ti.not_selected} other IOC(s) not looked up"
+    return text

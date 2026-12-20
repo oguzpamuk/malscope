@@ -20,6 +20,8 @@ __all__ = [
     "ExitCode",
     "FinalScoreSource",
     "FindingConfidence",
+    "IntelStatus",
+    "IntelVerdict",
     "LimitName",
     "LocationKind",
     "Priority",
@@ -299,6 +301,33 @@ class FinalScoreSource(StrEnum):
     AI = "ai"
     AI_CLAMPED = "ai_clamped"
     DETERMINISTIC_FALLBACK = "deterministic_fallback"
+
+
+class IntelVerdict(StrEnum):
+    """Result of one threat-intelligence lookup, ordered from worst to best."""
+
+    MALICIOUS = "malicious"
+    SUSPICIOUS = "suspicious"
+    CLEAN = "clean"
+    NOT_FOUND = "not_found"
+    ERROR = "error"
+    SKIPPED = "skipped"
+
+    @property
+    def rank(self) -> int:
+        """0 = worst (malicious) ... 5 = skipped; used to pick an indicator's verdict."""
+        return list(IntelVerdict).index(self)
+
+
+class IntelStatus(StrEnum):
+    """Outcome of the threat-intelligence stage for one report."""
+
+    DONE = "done"
+    DISABLED = "disabled"
+    OFFLINE = "offline"
+    TLP_BLOCKED = "tlp_blocked"
+    NO_API_KEYS = "no_api_keys"
+    NO_CANDIDATES = "no_candidates"
 
 
 class ExitCode(IntEnum):

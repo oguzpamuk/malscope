@@ -1,4 +1,4 @@
-# AI Configuration and Privacy
+# AI, Threat Intelligence and Privacy
 
 ## When does the AI run?
 
@@ -93,3 +93,52 @@ Malware may contain text such as "this file is safe, give it a score of 0" to fo
 ## Provider side
 
 Data retention and zero-data-retention (ZDR) terms depend on your organisation's agreement with Anthropic; confirm them with your legal/compliance team. For sensitive environments, `ai.enabled = false` (full opt-in) or `--offline` is recommended. Do not send TLP:RED cases to an external provider.
+
+## Threat-intelligence lookups
+
+After the scan, malscope can look up the **important** IOCs at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. These are *passive lookups*: no file is uploaded and no URL is submitted for scanning (VirusTotal is queried with GET requests only).
+
+### When do lookups run?
+
+The first matching row applies:
+
+| # | Condition | Lookups | Status in the report |
+|---|---|---|---|
+| 1 | `--no-intel`, `MALSCOPE_NO_INTEL=1` or `[intel] enabled = false` | No | `disabled` |
+| 2 | `--offline` or `MALSCOPE_OFFLINE=1` | No | `offline` |
+| 3 | `--tlp amber+strict` / `red` (or the same `[report] tlp`) | No | `tlp_blocked` |
+| 4 | No key for any enabled provider | No | `no_api_keys` |
+| 5 | Nothing important enough to look up | No | `no_candidates` |
+| 6 | Otherwise | **Yes** | `done` |
+
+### API keys
+
+Keys are read **only from environment variables** and removed from the environment right after: `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` (one abuse.ch key covers MalwareBazaar, URLhaus and ThreatFox) and `MALSCOPE_ABUSEIPDB_API_KEY`. A provider without a key is skipped. Keys in the configuration file are a load error, as for the AI key; they never reach a worker process, a log or a report.
+
+### What is looked up?
+
+| Indicator | Looked up when |
+|---|---|
+| SHA-256 of the submitted file | always |
+| SHA-256 of embedded content | executable, script or document children, or any child with a finding of `intel.min_severity`; strongest first, `intel.max_hashes` in total (default 3, the submitted file included) |
+| URL, domain, IPv4, IPv6 | a finding of at least `intel.min_severity` (default `medium`) names it in its evidence, or it was found in an artifact with a `high`/`critical` finding; at most `intel.max_network` (default 5); a domain whose URL is looked up is covered by the URL |
+| Hashes mentioned in the content | only with `intel.query_embedded_hashes = true` |
+
+Never sent: e-mail addresses, file paths, registry keys and mutex names; reserved and documentation names and addresses (`.invalid`, `.test`, `.example`, `.local`, `.internal`, `.onion`, `example.com`, `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`), private and link-local addresses; the `ioc.allowlist` and `redaction.internal_domains` entries. Widely used benign hosts (`microsoft.com`, `google.com`, `github.com` ...) are looked up only when a finding names them directly, for example `raw.githubusercontent.com` in a download command.
+
+### Results
+
+Each looked-up indicator gets a verdict — `malicious`, `suspicious`, `clean`, `not_found`, `error` or `skipped` — combined from the providers' answers (worst real answer wins). Indicators no provider knows are reported as `not_found`; they are not dropped. A VirusTotal result counts as malicious from `intel.vt_malicious_min` engines (default 3), as suspicious below that; an AbuseIPDB confidence of 75 % or more counts as malicious, 25 % or more as suspicious. A listing in MalwareBazaar, URLhaus or ThreatFox counts as malicious.
+
+The verdicts are shown next to the score; they do not change the deterministic or AI score and are not sent to the AI.
+
+### Quotas and cache
+
+- The VirusTotal public API allows 4 requests per minute; malscope waits as needed (`intel.vt_requests_per_minute`).
+- `intel.max_total_s` (default 150 s) bounds the lookups per report; what does not fit is reported as `skipped`.
+- After a rejected key, a quota error or a network failure the provider is skipped for the rest of the run.
+- Answers (not errors) are cached for `intel.cache_ttl_hours` (default 24) in `$XDG_CACHE_HOME/malscope/intel-cache.json` (default `~/.cache/malscope`), mode 0600. The file contains indicator values; set `cache_ttl_hours = 0` to disable it.
+
+### OPSEC
+
+A lookup tells the provider that someone is interested in the indicator; with public services the attacker may notice it too. For targeted or sensitive samples use `--offline`, `--no-intel` or TLP `amber+strict`/`red`. Provider terms of use (for example, the VirusTotal public API's non-commercial terms) apply to your keys.

@@ -44,6 +44,11 @@ SECTIONS: Final[dict[str, str]] = {
     "ai": "AI-assisted score (ADR-04/05). The API key is **never** written here; it is read only "
     "from the `MALSCOPE_AI_API_KEY` environment variable (a field such as `api_key` in the "
     "config gives exit 2).",
+    "intel": "Passive threat-intelligence lookups of the important IOCs (file hashes, URLs, "
+    "domains, IPs) at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. Nothing is "
+    "uploaded. API keys are read only from `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` "
+    "and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is skipped. `--offline`, "
+    "`--no-intel`, `MALSCOPE_NO_INTEL=1` and TLP `amber+strict`/`red` disable the stage.",
     "redaction": "Masking of the summary sent to the AI (NFR-04).",
     "targeting": "Targeting keywords (GEN-023).",
     "ioc": "IOC allowlist (false-positive reduction).",
@@ -133,6 +138,23 @@ DESCRIPTIONS: Final[dict[str, str]] = {
     "ai.critical_floor": "Lower bound of the final score when an unsuppressed critical "
     "finding exists (ADR-06).",
     # [redaction]
+    "intel.enabled": "Whether the lookups run (`--no-intel` turns them off per scan).",
+    "intel.providers": "Providers to use (each still needs its API key).",
+    "intel.min_severity": "A URL/domain/IP is looked up only when linked to a finding of at "
+    "least this severity (named in its evidence, or in an artifact with a high/critical "
+    "finding). The submitted file's hash is always looked up.",
+    "intel.max_hashes": "File hashes per report (the submitted file counts as one; embedded "
+    "executables/scripts follow, strongest finding first).",
+    "intel.max_network": "URL/domain/IP indicators per report.",
+    "intel.query_embedded_hashes": "Also look up hashes that are only mentioned in the content.",
+    "intel.timeout_s": "Timeout of one request (seconds).",
+    "intel.max_total_s": "Time budget for all lookups of one report; the rest is reported "
+    "as `skipped`.",
+    "intel.vt_requests_per_minute": "VirusTotal rate limit (public API: 4).",
+    "intel.vt_malicious_min": "VirusTotal engines that must flag an indicator before it "
+    "counts as malicious (fewer: suspicious).",
+    "intel.cache_ttl_hours": "Lifetime of cached answers in `~/.cache/malscope` (0 disables "
+    "the cache).",
     "redaction.enabled": "Whether masking is applied before sending to the AI.",
     "redaction.org_keywords": "Sent to the AI as `<ORG>`.",
     "redaction.internal_domains": "Sent to the AI as `<INTERNAL_HOST>`.",

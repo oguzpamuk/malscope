@@ -23,6 +23,8 @@ from malscope.core.enums import (
     EvidenceKind,
     FinalScoreSource,
     FindingConfidence,
+    IntelStatus,
+    IntelVerdict,
     LimitName,
     LocationKind,
     RiskLevel,
@@ -53,6 +55,8 @@ __all__ = [
     "FindingDraft",
     "FindingStats",
     "Hashes",
+    "IntelIndicator",
+    "IntelResult",
     "KeyFinding",
     "LimitEvent",
     "Location",
@@ -63,6 +67,7 @@ __all__ = [
     "ScoringResult",
     "SecondaryType",
     "TargetInfo",
+    "ThreatIntel",
     "TokenUsage",
     "ToolInfo",
     "TypeInfo",
@@ -693,6 +698,53 @@ class TargetInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class IntelResult:
+    """One provider's answer for one indicator (threat intelligence, passive lookup only).
+
+    ``label`` and ``note`` come from a third-party API: untrusted text, shortened
+    and escaped by the renderers like any sample-derived string.
+    """
+
+    source: str  # virustotal | malwarebazaar | urlhaus | threatfox | abuseipdb
+    verdict: IntelVerdict
+    detections: int | None = None
+    total: int | None = None
+    label: str | None = None
+    link: str | None = None
+    note: str | None = None
+    cached: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class IntelIndicator:
+    """An indicator chosen for lookup, why it was chosen and what the providers said."""
+
+    kind: str  # hash | url | domain | ipv4 | ipv6
+    value: str
+    reason: str
+    verdict: IntelVerdict
+    results: tuple[IntelResult, ...] = ()
+    artifact_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ThreatIntel:
+    """Threat-intelligence stage of a report (``Report.threat_intel``).
+
+    ``indicators`` lists every looked-up indicator, including those that no
+    provider knows (``not_found``); ``not_selected`` counts IOCs left out by the
+    importance policy and the lookup caps.
+    """
+
+    status: IntelStatus
+    reason: str | None = None
+    providers: tuple[str, ...] = ()
+    indicators: tuple[IntelIndicator, ...] = ()
+    not_selected: int = 0
+    duration_ms: int = 0
+
+
+@dataclass(frozen=True, slots=True)
 class Report:
     """Complete per-root report; the JSON reporter serialises it 1:1."""
 
@@ -720,3 +772,5 @@ class Report:
     reference_time: str | None = None
     #: Traffic Light Protocol label of the case (``clear`` ... ``red``; SEC-60, SECBUG-11).
     tlp: str | None = None
+    #: Passive threat-intelligence lookups (``None`` when the stage did not run).
+    threat_intel: ThreatIntel | None = None

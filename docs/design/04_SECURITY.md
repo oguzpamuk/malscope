@@ -539,6 +539,7 @@ The AIS document is the authority on the AI design. This section makes the secur
 - TLS verification cannot be turned off: `verify=False` is forbidden. For an enterprise proxy/CA, only `SSL_CERT_FILE`/`REQUESTS_CA_BUNDLE` or passing a CA bundle to the `httpx` client is supported.
 - A `base_url` override (`openai_compat`) comes only from the config. It cannot be derived from sample data. For the TLP:RED rule, "local" means `localhost`, RFC1918 or hosts explicitly listed in the config.
 - No check, extractor or report component resolves or visits IOCs (PRD NFR-02).
+- **Threat-intelligence lookups** (`malscope/intel`, transport `scoring/providers/intel_http.py`) are the only other egress. They run in the orchestrator after the worker has finished and send only *indicator values* (SHA-256, URL, domain, IP) selected by the importance policy (`intel/select.py`); never sample bytes, never an upload, never a scan submission (VirusTotal is GET-only). Reserved/documentation/private names and addresses, the IOC allowlist and `redaction.internal_domains` are never sent. The transport has the same guarantees as the AI transport: https only, default TLS verification, no redirects, captured proxy settings, a 2 MiB response cap, key headers unredirected. Provider answers are untrusted input: parsed defensively, labels reduced to ≤ 100 printable characters and escaped by the renderers; links are built from validated values, never copied from a response. Gates: `--offline`, `--no-intel`, `[intel] enabled = false`, TLP `amber+strict`/`red`. Keys only from `MALSCOPE_VT_API_KEY` / `MALSCOPE_ABUSECH_API_KEY` / `MALSCOPE_ABUSEIPDB_API_KEY`, removed from the environment before any worker starts (SEC-70/72).
 
 **SEC-66 Cost and quota protection (SHOULD).** AIS §9: circuit breaker, monthly budget, `--ai-min-severity` (PRD S-14), a single call per root, a `max_output_tokens` ceiling. An additional concurrency limit for AI calls in directory scans (default 2).
 
@@ -657,7 +658,7 @@ This list is ticked in every PR description. "Sample-derived" = any value coming
 - [ ] If a new field was added to the AI payload, it was added to the `FindingSummary` allowlist model and the redaction test was updated (SEC-61).
 - [ ] Text fields in the LLM response go through the sanitiser + defang (SEC-63).
 - [ ] Secrets are in `SecretStr`; they do not go into logs/reports/exceptions; if a new logger was added, the redaction filter covers it (SEC-70, 71).
-- [ ] No network library was imported outside `scoring/providers/` (SEC-65).
+- [ ] No network library was imported outside `scoring/providers/` (SEC-65); `malscope/intel` builds requests but calls the transport in `scoring/providers/intel_http.py`.
 
 **Testing**
 - [ ] For a new extractor/parser: corrupt input, truncated input, limit-breach and at least one `hypothesis` fuzz test were added.

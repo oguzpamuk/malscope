@@ -64,6 +64,9 @@ def _table(headers: Sequence[str], rows: Iterable[Sequence[str]]) -> str:
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
+_INTEL_CLASS: Final = {"malicious": "critical", "suspicious": "medium", "clean": "low"}
+
+
 def _sev(sev: Severity) -> str:
     return f'<span class="sev {sev.value}">{sev.value.upper()}</span>'
 
@@ -93,6 +96,7 @@ class HtmlReporter:
             self._findings(report),
             self._suppressed(report),
             self._attack_iocs(report),
+            self._intel(report),
             self._score(report),
             self._coverage(report),
             f'<p class="muted"><em>{_e(view.METHOD_STATEMENT)}</em></p>',
@@ -244,6 +248,31 @@ class HtmlReporter:
             )
         else:
             out += "<p>-</p>"
+        return out
+
+    @staticmethod
+    def _intel(report: Report) -> str:
+        summary = view.intel_summary(report)
+        if summary is None:
+            return ""
+        out = f"<h2>Threat intelligence (passive lookups)</h2><p>{_e(summary, 400)}</p>"
+        items = view.intel_indicators(report)
+        if items:
+            out += _table(
+                ("Verdict", "Kind", "Indicator", "Why looked up", "Answers"),
+                (
+                    (
+                        f'<span class="sev {_INTEL_CLASS.get(i.verdict.value, "info")}">'
+                        f"{_e(view.intel_verdict_text(i.verdict))}</span>",
+                        _e(i.kind, 10),
+                        _code(i.value, 300),
+                        _e(i.reason, 120),
+                        "<br>".join(_e(view.intel_result_text(r), 200) for r in i.results) or "-",
+                    )
+                    for i in items
+                ),
+            )
+            out += '<p class="muted">Provider permalinks are in the JSON report.</p>'
         return out
 
     @staticmethod

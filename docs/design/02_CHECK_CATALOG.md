@@ -510,9 +510,9 @@ Every check has the same structure:
 >
 > **IOC normalisation and allowlist** (CL 7.2): All network IOCs are lowercased, URL-decoded and re-fanged (`hxxp`, `[.]`). Allowlisted domains (XML namespaces `schemas.openxmlformats.org`, `schemas.microsoft.com`, `www.w3.org`, `ns.adobe.com`, `purl.org`; PKI/OCSP/CRL; the organisation allowlist in the configuration) do not count as IOCs. RFC1918, loopback and strings that look like version numbers (`6.1.7601.1`) do not count as IPs.
 
-#### STR-001 — Network IOCs (URL / domain / IP)
+#### STR-001 — Network IOCs (URL / domain / IP / e-mail)
 `Type:` * · `Sev.:` info · `Cat.:` meta · `ATT&CK:` — · `Lib:` stdlib · `Priority:` MVP · `CL:` 3.5, 7.1
-- **Logic:** URL `\b(?:https?|ftp|wss?)://[^\s"'<>\\^`{|}]{4,2048}`, bare domain `\b(?:[a-z0-9-]{1,63}\.)+(?:[a-z]{2,24})\b` (the TLD is validated: a two-letter TLD must be a delegated ccTLD, so `3.nb` is not a domain; file-extension-like `.exe`, `.dll`, `.js` do not count as TLDs). In PDFs, decoded font-program and image streams contribute only printable runs of 8+ bytes, so random glyph bytes are not read as indicators, IPv4 `\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b`. Hit if there is ≥ 1 IOC outside the allowlist. Evidence is defanged and the role field is written as `unknown` (CL 7.3).
+- **Logic:** URL `\b(?:https?|ftp|wss?)://[^\s"'<>\\^`{|}]{4,2048}`, bare domain `\b(?:[a-z0-9-]{1,63}\.)+(?:[a-z]{2,24})\b` (the TLD is validated: a two-letter TLD must be a delegated ccTLD, so `3.nb` is not a domain; file-extension-like `.exe`, `.dll`, `.js` do not count as TLDs). In PDFs, decoded font-program and image streams contribute only printable runs of 8+ bytes, so random glyph bytes are not read as indicators, IPv4 `\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\b`, global IPv6 (three or more groups and a digit, validated with `ipaddress`) and e-mail addresses (domain part validated like a bare domain). In binary data a bare domain needs 8+ characters and a non-numeric second-level label of 3+ characters (`t.me`, `bit.ly` and similar short hosts exempt). Hit if there is ≥ 1 IOC outside the allowlist. Evidence is defanged and the role field is written as `unknown` (CL 7.3).
 - **Rationale:** Context and the IOC list. Not a risk on its own (PRD FR-26: "contains a URL → low/info").
 - **FP:** Not applicable (info).
 
@@ -665,6 +665,12 @@ Every check has the same structure:
 - **Logic:** `\b(?:mimikatz|rubeus|seatbelt|sharphound|bloodhound|lazagne|kekeo|safetykatz|nanodump|pypykatz|impacket|crackmapexec|netexec|responder|chisel|ligolo|rclone\s+(?:copy|sync)|mega(?:cmd|-?put))\b`. Classes: credential, discovery, tunneling, exfil. `rclone`/`mega` count only in command form.
 - **Rationale:** Post-exploitation and exfil tools. A hacktool can also fall into the PUA class (CL 11.1).
 - **FP:** Medium (security teams' files, documentation/training content).
+
+#### STR-027 — Host IOCs (file hash / registry key / file path / mutex)
+`Type:` * · `Sev.:` info · `Cat.:` meta · `ATT&CK:` — · `Lib:` stdlib · `Priority:` MVP · `CL:` 3.5, 7.1
+- **Logic:** MD5/SHA-1/SHA-256 `(?<![0-9a-z])(?:[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-z])` written in one case with a digest-like character mix (lookup tables, `0000…` runs, hex-encoded small integers and format-internal identifiers such as PDF `/ID`, `/DocChecksum`, XMP `uuid:` rejected); registry keys under `HKLM`/`HKCU`/`HKCR`/`HKU`/`HKCC` (and long forms); Windows paths (drive, `%VAR%`, `$env:VAR`, `\\?\`) that end in a file name with an extension or sit in a user-writable location (AppData, Temp, ProgramData, Users\Public, Startup, Windows\Temp, Windows\Tasks), Windows system and Program Files paths dropped, user names masked; Unix/macOS paths under `/tmp`, `/var/tmp`, `/dev/shm`, `/etc`, `/usr/local`, `/opt`, `~`, `/Library`, `/Users`, `/home`, `/root`; named objects `Global\…`, `Local\…`, `Session\N\…` (mutex). Kinds are interleaved within the evidence cap; `pattern_id` `ioc.hash` / `ioc.registry` / `ioc.path` / `ioc.mutex` feeds the IOC list.
+- **Rationale:** Pivots for threat intelligence, endpoint hunting and detection rules (CL 7.1). Not a risk on its own.
+- **FP:** Not applicable (info); paths and hashes in documentation text are reported as well.
 
 ---
 ### 8.3 PE — Windows Portable Executable

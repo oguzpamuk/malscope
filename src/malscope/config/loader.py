@@ -33,8 +33,10 @@ from pathlib import Path
 from typing import Any, Final
 
 from malscope.config.schema import (
+    INTEL_PROVIDERS,
     TLP_LEVELS,
     AIConfig,
+    IntelConfig,
     MalscopeConfig,
     RedactionConfig,
     ReportConfig,
@@ -61,6 +63,7 @@ __all__ = [
 CONFIG_ENV: Final = "MALSCOPE_CONFIG"
 NO_AI_ENV: Final = "MALSCOPE_NO_AI"
 OFFLINE_ENV: Final = "MALSCOPE_OFFLINE"
+NO_INTEL_ENV: Final = "MALSCOPE_NO_INTEL"
 LOG_FORMAT_ENV: Final = "MALSCOPE_LOG_FORMAT"
 MAX_CONFIG_BYTES: Final = 1024 * 1024
 _TRUE: Final = frozenset({"1", "true", "yes", "on"})
@@ -251,6 +254,21 @@ def _validate_ai(ai: AIConfig) -> None:
             raise ConfigError(f"ai.{name}: must be >= 0")
 
 
+def _validate_intel(intel: IntelConfig) -> None:
+    bad = [p for p in intel.providers if p not in INTEL_PROVIDERS]
+    if bad:
+        raise ConfigError(f"intel.providers: unknown provider, allowed {list(INTEL_PROVIDERS)}")
+    if intel.min_severity not in _SEVERITIES:
+        raise ConfigError("intel.min_severity: invalid severity")
+    if intel.timeout_s <= 0 or intel.max_total_s <= 0:
+        raise ConfigError("intel.timeout_s / intel.max_total_s: must be > 0")
+    if intel.vt_requests_per_minute < 1 or intel.vt_malicious_min < 1:
+        raise ConfigError("intel.vt_requests_per_minute / intel.vt_malicious_min: must be >= 1")
+    for name in ("max_hashes", "max_network", "cache_ttl_hours"):
+        if getattr(intel, name) < 0:
+            raise ConfigError(f"intel.{name}: must be >= 0")
+
+
 def _validate_report(report: ReportConfig) -> None:
     bad = [f for f in report.formats if f not in _REPORT_FORMATS]
     if bad:
@@ -372,7 +390,7 @@ _SIMPLE: Final[dict[str, dict[str, tuple[str, str]]]] = {
     "paths": {"temp_root": ("temp_root", "opt_str")},
 }
 _TOP_LEVEL: Final = frozenset(
-    {"limits", "ai", "redaction", "report", "checks", "scoring", *_SIMPLE}
+    {"limits", "ai", "intel", "redaction", "report", "checks", "scoring", *_SIMPLE}
 )
 
 
@@ -406,6 +424,8 @@ def build_config(doc: Mapping[str, Any]) -> MalscopeConfig:
     _validate_limits(limits)
     ai = _build_dataclass(AIConfig, _section(doc, "ai"), "ai")
     _validate_ai(ai)
+    intel = _build_dataclass(IntelConfig, _section(doc, "intel"), "intel")
+    _validate_intel(intel)
     redaction = _build_dataclass(RedactionConfig, _section(doc, "redaction"), "redaction")
     _str_items(redaction.org_keywords, "redaction.org_keywords", None)
     _str_items(redaction.internal_domains, "redaction.internal_domains", None)
@@ -414,6 +434,7 @@ def build_config(doc: Mapping[str, Any]) -> MalscopeConfig:
     kwargs: dict[str, Any] = {
         "limits": limits,
         "ai": ai,
+        "intel": intel,
         "redaction": redaction,
         "report": report,
         **_build_checks(_section(doc, "checks"), limits),
@@ -442,6 +463,8 @@ def _env_layer(env: Mapping[str, str]) -> tuple[dict[str, Any], bool, str]:
     offline = _truthy(env.get(OFFLINE_ENV))
     if offline or _truthy(env.get(NO_AI_ENV)):
         layer["ai"] = {"enabled": False}
+    if offline or _truthy(env.get(NO_INTEL_ENV)):
+        layer["intel"] = {"enabled": False}
     log_format = env.get(LOG_FORMAT_ENV, "text") or "text"
     if log_format not in ("text", "json"):
         raise ConfigError(f"{LOG_FORMAT_ENV}: must be 'text' or 'json'")

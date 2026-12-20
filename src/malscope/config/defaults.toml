@@ -76,6 +76,19 @@ max_evidence_chars_per_finding = 256
 divergence_threshold = 30
 critical_floor = 70
 
+[intel]                                   # passive TI lookups; keys only from env
+enabled = true
+providers = ["virustotal", "malwarebazaar", "urlhaus", "threatfox", "abuseipdb"]
+min_severity = "medium"
+max_hashes = 3
+max_network = 5
+query_embedded_hashes = false
+timeout_s = 15.0
+max_total_s = 150.0
+vt_requests_per_minute = 4
+vt_malicious_min = 3
+cache_ttl_hours = 24
+
 [redaction]
 enabled = true
 org_keywords = []

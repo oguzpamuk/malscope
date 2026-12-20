@@ -69,6 +69,41 @@ class AIConfig:
     critical_floor: int = 70
 
 
+#: Threat-intelligence providers known to ``[intel] providers``.
+INTEL_PROVIDERS: Final = ("virustotal", "malwarebazaar", "urlhaus", "threatfox", "abuseipdb")
+
+
+@dataclass(frozen=True, slots=True)
+class IntelConfig:
+    """``[intel]`` section: passive threat-intelligence lookups of important IOCs.
+
+    API keys come only from the environment (``MALSCOPE_VT_API_KEY``,
+    ``MALSCOPE_ABUSECH_API_KEY``, ``MALSCOPE_ABUSEIPDB_API_KEY``); a provider
+    without a key is skipped. Nothing is uploaded; ``--offline``, ``--no-intel``
+    and TLP ``amber+strict``/``red`` disable the stage.
+    """
+
+    enabled: bool = True
+    providers: tuple[str, ...] = INTEL_PROVIDERS
+    #: A network IOC is looked up only when linked to a finding of this severity or higher.
+    min_severity: str = "medium"
+    #: File hashes per report (the submitted file counts as one).
+    max_hashes: int = 3
+    #: URL/domain/IP indicators per report.
+    max_network: int = 5
+    #: Also look up hashes that are merely mentioned in the content.
+    query_embedded_hashes: bool = False
+    timeout_s: float = 15.0
+    #: Wall-clock budget for all lookups of one report; the rest is marked skipped.
+    max_total_s: float = 150.0
+    #: VirusTotal public API: 4 requests per minute.
+    vt_requests_per_minute: int = 4
+    #: VirusTotal engines flagging an indicator before it counts as malicious.
+    vt_malicious_min: int = 3
+    #: 0 disables the on-disk answer cache.
+    cache_ttl_hours: int = 24
+
+
 @dataclass(frozen=True, slots=True)
 class RedactionConfig:
     """``[redaction]`` section (NFR-04)."""
@@ -97,6 +132,7 @@ class MalscopeConfig:
     limits: Limits = field(default_factory=Limits)
     ai: AIConfig = field(default_factory=AIConfig)
     redaction: RedactionConfig = field(default_factory=RedactionConfig)
+    intel: IntelConfig = field(default_factory=IntelConfig)
     report: ReportConfig = field(default_factory=ReportConfig)
     enable: tuple[str, ...] = ()
     disable: tuple[str, ...] = ()
@@ -126,8 +162,9 @@ def assert_no_secrets(doc: Mapping[str, Any], path: str = "") -> None:
         full = f"{path}.{key}" if path else str(key)
         if str(key) not in _SECRET_KEY_ALLOW and _SECRET_KEY_RE.search(str(key)):
             raise ConfigError(
-                f"secret-like key '{full}' is not allowed in config files; "
-                f"use the {AI_KEY_ENV} environment variable"
+                f"secret-like key '{full}' is not allowed in config files; use an environment "
+                f"variable ({AI_KEY_ENV}, MALSCOPE_VT_API_KEY, MALSCOPE_ABUSECH_API_KEY, "
+                "MALSCOPE_ABUSEIPDB_API_KEY)"
             )
         if isinstance(value, Mapping):
             assert_no_secrets(value, full)

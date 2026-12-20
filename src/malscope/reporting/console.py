@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from malscope import CATALOG_VERSION
-from malscope.core.enums import Severity
+from malscope.core.enums import IntelVerdict, Severity
 from malscope.core.models import Report
 from malscope.reporting import view
 from malscope.reporting.base import REPORTERS
@@ -91,6 +91,7 @@ class ConsoleReporter:
         lines += self._score(report)
         if self.details:
             lines += self._contributions(report)
+        lines += self._intel(report)
         lines += self._warnings(report)
         if self.report_paths:
             lines.append(self._label("Reports") + " · ".join(_n(p, 300) for p in self.report_paths))
@@ -241,6 +242,28 @@ class ConsoleReporter:
             lines.append(
                 f"    policy {_t(p.code, 40)}: {p.before} → {p.after} ({_t(p.reason, 120)})"
             )
+        lines.append("")
+        return lines
+
+    def _intel(self, report: Report) -> list[str]:
+        summary = view.intel_summary(report)
+        if summary is None:
+            return []
+        lines = [self._label("Intel") + _t(summary, 400)]
+        colors = {
+            IntelVerdict.MALICIOUS: _SEV_COLOR[Severity.CRITICAL],
+            IntelVerdict.SUSPICIOUS: _SEV_COLOR[Severity.MEDIUM],
+        }
+        pad = " " * 14
+        for ind in view.intel_indicators(report):
+            verdict = view.intel_verdict_text(ind.verdict).upper().ljust(11)
+            code = colors.get(ind.verdict, _SEV_COLOR[Severity.INFO])
+            lines.append(
+                f"  {self._c(code, verdict)} {_t(ind.kind, 8):<7}{_t(ind.value, 200)}"
+                f"  ({_t(ind.reason, 80)})"
+            )
+            answers = " · ".join(_t(view.intel_result_text(r), 160) for r in ind.results)
+            lines.append(f"{pad}{answers or '-'}")
         lines.append("")
         return lines
 

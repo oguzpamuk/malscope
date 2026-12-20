@@ -20,7 +20,7 @@ import os
 import re
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -28,6 +28,7 @@ from malscope.config.schema import AI_KEY_ENV, ANTHROPIC_KEY_ENV, MalscopeConfig
 from malscope.core.enums import ExitCode, Severity
 from malscope.core.errors import ConfigError
 from malscope.core.models import Report
+from malscope.intel.service import IntelService, attach, take_intel_keys
 from malscope.reporting.base import Reporter
 from malscope.reporting.console import ConsoleReporter, render_batch_summary
 from malscope.reporting.html import HtmlReporter
@@ -279,6 +280,22 @@ def _setup_logging(args: argparse.Namespace, fmt: str) -> Any:
     return setup_logging(args.verbose, fmt)
 
 
+def _intel_progress(message: str) -> None:
+    print(f"malscope: {for_name(message, 300)}", file=sys.stderr)
+
+
+def _with_intel(run: ScanRun, intel: IntelService, *, offline: bool, disabled: bool) -> ScanRun:
+    """Attach the threat-intelligence section to every report (never fails the scan)."""
+    out: list[Report] = []
+    for report in run.reports:
+        try:
+            out.append(attach(report, intel.run(report, offline=offline, disabled=disabled)))
+        except Exception as exc:  # defensive: a lookup bug must not lose the report
+            log.error("threat intel failed: %s", type(exc).__name__)
+            out.append(report)
+    return replace(run, reports=tuple(out))
+
+
 def run_scan(args: argparse.Namespace) -> int:  # noqa: C901 - linear CLI flow
     """Execute ``malscope scan`` and return the exit code."""
     redactor = _setup_logging(args, args.log_format or "text")
@@ -302,6 +319,17 @@ def run_scan(args: argparse.Namespace) -> int:  # noqa: C901 - linear CLI flow
         for variant in key.variants():
             redactor.add_secret(variant)
     offline = args.offline or loaded.offline
+    intel_keys = take_intel_keys()
+    if redactor is not None:
+        for secret in intel_keys.values():
+            for variant in secret.variants():
+                redactor.add_secret(variant)
+    intel = IntelService(
+        config.intel,
+        intel_keys,
+        progress=None if args.quiet else _intel_progress,
+        blocked_domains=(*config.ioc_allowlist, *config.redaction.internal_domains),
+    )
     options = ScoringOptions(
         flags=AIFlags(offline=offline, no_ai=args.no_ai, force_ai=args.ai),
         provider=args.ai_provider,
@@ -328,6 +356,7 @@ def run_scan(args: argparse.Namespace) -> int:  # noqa: C901 - linear CLI flow
         print(f"malscope: internal error ({type(exc).__name__})", file=sys.stderr)
         return int(ExitCode.INTERNAL)
 
+    run = _with_intel(run, intel, offline=offline, disabled=args.no_intel)
     for name in run.not_analysed:
         print(
             f"malscope: could not analyse: {for_name(name, 300)}",

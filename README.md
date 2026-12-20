@@ -1,18 +1,18 @@
 # 🔬 malscope — Static Malware Analysis Pipeline
 
-**Explainable, pipeline-based static malware analysis for any file type — it never runs the sample. Every finding comes with a severity, evidence and a reason, and the whole picture is scored by both a transparent rule engine and an AI analyst.**
+**Explainable, pipeline-based static malware analysis for any file type — it never runs the sample. Every finding comes with a severity, evidence and a reason, the whole picture is scored by both a transparent rule engine and an AI analyst, and the important IOCs are checked against threat intelligence.**
 
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
-![Checks](https://img.shields.io/badge/checks-195-orange)
+![Checks](https://img.shields.io/badge/checks-196-orange)
 ![Dependencies](https://img.shields.io/badge/core%20deps-stdlib%20only-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1%2C886%20passing-success)
+![Tests](https://img.shields.io/badge/tests-1%2C946%20passing-success)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
-Give it any file — `.exe`, `.docm`, `.iso`, `.lnk`, `.pdf`, `.ps1`, an archive, or a blob with no extension at all — and get back: **how many checks were run**, **every finding with its severity**, a **deterministic 0–100 risk score** whose every point is explained, and an **AI 0–100 score** with verdict, confidence and rationale.
+Give it any file — `.exe`, `.docm`, `.iso`, `.lnk`, `.pdf`, `.ps1`, an archive, or a blob with no extension at all — and get back: **how many checks were run**, **every finding with its severity**, a **deterministic 0–100 risk score** whose every point is explained, an **AI 0–100 score** with verdict, confidence and rationale, the extracted **IOCs** (URL, domain, IP, e-mail, hash, registry key, file path, mutex) and, with API keys, **threat-intelligence verdicts** for the important ones (VirusTotal, MalwareBazaar, URLhaus, ThreatFox, AbuseIPDB).
 
 ```
-241 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4,
+245 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4,
 low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100
 ```
 
@@ -49,7 +49,7 @@ low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 7
  ║          │  a new artifact └──────────┬──────────┘  HTML scripts · base64/hex blobs       ║
  ║          └────────────────────────────┤  bomb / traversal / depth / size limits           ║
  ║                                       ▼                                                   ║
- ║                            ┌─────────────────────┐  195 checks · 14 families              ║
+ ║                            ┌─────────────────────┐  196 checks · 14 families              ║
  ║                            │  5. Check engine    │  passed / hit / not_applicable /       ║
  ║                            │                     │  skipped / error  — every one counted  ║
  ║                            └──────────┬──────────┘                                        ║
@@ -74,9 +74,14 @@ low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 7
                               │  9. ◊ AI score      │  masked finding summary → Claude →
                               │                     │  score · verdict · confidence · why
                               └──────────┬──────────┘  (never the file itself)
+                                         ▼  (optional, when a provider key is set)
+                              ┌─────────────────────┐
+                              │ 10. ◊ Threat intel  │  important IOCs only → VirusTotal ·
+                              │                     │  MalwareBazaar · URLhaus · ThreatFox ·
+                              └──────────┬──────────┘  AbuseIPDB (passive lookups, no upload)
                                          ▼
                               ┌─────────────────────┐
-                              │ 10. Reports         │  console · JSON (schema) · Markdown ·
+                              │ 11. Reports         │  console · JSON (schema) · Markdown ·
                               │                     │  single-file HTML
                               └─────────────────────┘
 ```
@@ -90,6 +95,7 @@ Every stage is **fail-soft and visible**: a missing optional package, a parser t
 | Parser crashes / DoS | Spawned worker, per-artifact watchdog, hard kill, memory limits; exhaustion becomes a counted finding |
 | AI privacy | Only a ≤ 32 KB **masked summary** of findings is sent (PII, secrets, internal IPs redacted, IOCs defanged) |
 | Prompt injection | Evidence is passed as tagged untrusted data; injection text is detected and the AI cannot score below the rule engine |
+| Threat intelligence | Only **important** IOCs are looked up (the file's hash, embedded executables, network IOCs tied to a medium+ finding); nothing is uploaded; reserved, internal and allow-listed names are never sent |
 
 ---
 
@@ -98,7 +104,7 @@ Every stage is **fail-soft and visible**: a missing optional package, a parser t
 | Family | Applies to | Checks | Examples |
 |---|---|---|---|
 | `GEN` | every file | 22 | extension ≠ real type, double extension, RTLO/invisible chars, polyglot, embedded/XOR-hidden PE, binary padding, YARA |
-| `STR` | every file (text view) | 26 | IOCs, bot-token/webhook exfil, shadow-copy deletion, security-product tampering, offensive-framework artefacts, **prompt injection aimed at AI** |
+| `STR` | every file (text view) | 27 | network & host IOCs (URL, domain, IP, e-mail, hash, registry key, file path, mutex), bot-token/webhook exfil, shadow-copy deletion, security-product tampering, offensive-framework artefacts, **prompt injection aimed at AI** |
 | `PE` | EXE/DLL/SYS | 34 | packers, RWX sections, injection / shellcode-loader / AMSI-ETW-patch API sets, TLS callbacks, spoofed VersionInfo, data after signature, ransomware profile |
 | `NET` | .NET assemblies | 7 | obfuscators, reflective `Assembly.Load`, RAT/stealer family names, embedded SMTP/FTP credentials & webhooks |
 | `ELF` | Linux binaries | 7 | RWX segments, UPX, `LD_PRELOAD` rootkits, botnet/miner/ESXi strings, reverse shells |
@@ -138,8 +144,11 @@ malscope scan invoice.iso --json report.json --md report.md --html report.html
 # A whole directory, 4 files in parallel
 malscope scan ./samples --jobs 4
 
-# Rule engine only (nothing leaves the machine)
-malscope scan sample.bin --no-ai          # or --offline, or --tlp red
+# Nothing leaves the machine (no AI, no threat-intelligence lookups)
+malscope scan sample.bin --offline        # or --tlp red
+
+# Rule engine only, but keep the threat-intelligence lookups
+malscope scan sample.bin --no-ai
 
 # CI / mail-gateway gate: exit 10 if any finding is high or worse
 malscope scan attachment.zip --fail-on high
@@ -162,6 +171,15 @@ malscope scan suspicious.docm
 
 Without a key the scan still runs and the final score is the deterministic one; the report states why.
 
+Threat-intelligence lookups work the same way: each provider is used only when its key is set.
+
+```bash
+export MALSCOPE_VT_API_KEY="..."          # VirusTotal (free public API: 4 lookups/minute)
+export MALSCOPE_ABUSECH_API_KEY="..."     # MalwareBazaar + URLhaus + ThreatFox (one free key)
+export MALSCOPE_ABUSEIPDB_API_KEY="..."   # AbuseIPDB
+malscope scan suspicious.docm             # --no-intel skips the lookups for one scan
+```
+
 **Requirements:** Python 3.11+, Linux or macOS (on Windows, use WSL). Run as a normal user, not root.
 
 ---
@@ -174,7 +192,7 @@ Inert test sample: an ISO containing a visible `INVOICE.LNK` and a hidden DLL (`
 Target     : invoice_iso_loader.iso
 Real type  : iso (claimed: .iso)   Size: 46.0 KB
 
-Summary    : 241 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1,
+Summary    : 245 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1,
              high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100
 
 Artifacts  : 4  (depth 2)
@@ -183,7 +201,7 @@ Artifacts  : 4  (depth 2)
   └─ INVOICE.LNK  [lnk]
      └─ lnk.cmdline  [cmdline]
 
-Checks     : 241 evaluated  (passed 225 · hit 16)
+Checks     : 245 evaluated  (passed 229 · hit 16)
              not applicable 539 · skipped 0 · error 0
 
   ID      SEV       CHECK    ARTIFACT                    FINDING
@@ -196,6 +214,8 @@ Checks     : 241 evaluated  (passed 225 · hit 16)
   …
 
 Verdict    : MALICIOUS · risk critical · confidence moderate
+
+Intel      : not used: no API key set (MALSCOPE_ABUSECH_API_KEY, MALSCOPE_ABUSEIPDB_API_KEY, MALSCOPE_VT_API_KEY)
 ```
 
 A check is counted once **per artifact it applies to**, so nested files raise the total.
@@ -284,21 +304,62 @@ Details: [`docs/user/ai-and-privacy.md`](docs/user/ai-and-privacy.md) · design:
 
 ---
 
+## 🌐 Threat intelligence (IOC lookups)
+
+malscope extracts IOCs from every artifact (`STR-001` network: URL, domain, IPv4/IPv6, e-mail; `STR-027` host: MD5/SHA-1/SHA-256, registry key, file path, mutex) and lists them in every report. With API keys it then looks up **only the important ones** — not every string it found:
+
+| Looked up | When |
+|---|---|
+| SHA-256 of the submitted file | always |
+| SHA-256 of embedded content | executables, scripts and documents inside the file, or any child with a medium+ finding; strongest first (`max_hashes = 3` in total) |
+| URL · domain · IP | only when a finding of `min_severity` (default **medium**) names it in its evidence, or it sits in an artifact with a high/critical finding (`max_network = 5`) |
+| Never | e-mail, path, registry, mutex; `.invalid` / `.test` / `.example` / `.local` / `.onion` names, documentation and private IP ranges, your `ioc.allowlist` and `redaction.internal_domains`; popular hosts such as `microsoft.com` unless a finding names them directly |
+
+| Provider | Key (environment) | Indicators |
+|---|---|---|
+| VirusTotal | `MALSCOPE_VT_API_KEY` | hash · URL · domain · IP (GET lookups only; URLs are never submitted for scanning) |
+| MalwareBazaar | `MALSCOPE_ABUSECH_API_KEY` | hash |
+| URLhaus | `MALSCOPE_ABUSECH_API_KEY` | URL · domain · IPv4 |
+| ThreatFox | `MALSCOPE_ABUSECH_API_KEY` | URL · domain · IP |
+| AbuseIPDB | `MALSCOPE_ABUSEIPDB_API_KEY` | IP |
+
+Every looked-up indicator appears in the report with its verdict — `MALICIOUS`, `SUSPICIOUS`, `clean`, `not found`, `error` or `skipped` — and the answer of each provider; **indicators no provider knows are listed as `not found`**, so an empty result is visible rather than silent. The JSON report adds the provider permalinks. Answers are cached for 24 hours (`~/.cache/malscope`, mode 0600) so repeated scans do not burn the VirusTotal quota; the VirusTotal rate limit (4/min) and a per-report time budget are respected.
+
+Console section (example with simulated provider answers):
+
+```
+Intel      : 3 indicator(s) looked up · 2 MALICIOUS · 1 not found (VirusTotal, MalwareBazaar, URLhaus, ThreatFox)
+  MALICIOUS   hash   f9bffd050b373dc99d878c2eecc6797959d83b052a45f604c30b13c505635710  (submitted file)
+              VirusTotal 41/62 (trojan.powershell/downloader) · MalwareBazaar not found
+  MALICIOUS   url    hxxp://update-cdn-check[.]ru/stage2.ps1  (SCR-005, critical)
+              VirusTotal 9/94 · URLhaus MALICIOUS (malware_download, online) · ThreatFox not found
+  NOT FOUND   ipv4   45[.]133[.]1[.]20  (in an artifact with a critical finding)
+              VirusTotal not found · URLhaus not found · ThreatFox not found · AbuseIPDB not found
+```
+
+The verdicts are shown next to the score; they do not change it. **OPSEC:** a lookup tells the provider (and, for public services, possibly the attacker) that the indicator is being investigated. For targeted samples use `--offline`, `--no-intel` or `--tlp amber+strict`/`red` (both disable lookups).
+
+---
+
 ## 📝 Logging & configuration
 
 ```bash
 malscope scan sample.bin -v                    # INFO
 malscope scan sample.bin -vv --log-format json # DEBUG, JSON lines on stderr (SIEM-ready)
 malscope config show                           # effective config and where each value came from
-malscope scan sample.bin -c my.toml            # TOML config (limits, checks, AI, report, IOC, paths)
+malscope scan sample.bin -c my.toml            # TOML config (limits, checks, AI, intel, report, IOC, paths)
 ```
 
 | Environment variable | Purpose |
 |---|---|
 | `MALSCOPE_AI_API_KEY` | Anthropic API key for the AI score |
 | `MALSCOPE_CONFIG` | Default config file |
-| `MALSCOPE_OFFLINE` | Disable all network access |
+| `MALSCOPE_VT_API_KEY` | VirusTotal key (threat-intelligence lookups) |
+| `MALSCOPE_ABUSECH_API_KEY` | abuse.ch key (MalwareBazaar, URLhaus, ThreatFox) |
+| `MALSCOPE_ABUSEIPDB_API_KEY` | AbuseIPDB key |
+| `MALSCOPE_OFFLINE` | Disable all network access (AI and threat intelligence) |
 | `MALSCOPE_NO_AI` | Disable the AI score |
+| `MALSCOPE_NO_INTEL` | Disable the threat-intelligence lookups |
 | `MALSCOPE_LOG_FORMAT` | `text` or `json` |
 
 All config keys with defaults: [`docs/user/cli-reference.md`](docs/user/cli-reference.md) (generated from `src/malscope/config/defaults.toml`).
@@ -316,7 +377,7 @@ Still, you are handling malware: run malscope as an unprivileged user, keep samp
 ## 🧪 Quality gates
 
 ```bash
-python -m pytest -q                       # 1,886 tests: unit, integration, security, QA, calibration, ReDoS
+python -m pytest -q                       # 1,946 tests: unit, integration, security, QA, calibration, ReDoS
 ruff check src tests tools && black --check src tests tools
 mypy --strict src/malscope
 python tools/seclint.py src               # forbidden-API scan (eval, pickle, subprocess, extractall …)
@@ -340,21 +401,22 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 │   ├── worker/                     # isolated worker process, supervisor, JSON IPC, network guard
 │   ├── analyzers/                  # typedetect + stdlib parsers (PE, .NET, ELF, OLE/VBA, OOXML, RTF, PDF, LNK, archives, HTML)
 │   ├── extractors/                 # in-memory child extraction with bomb/traversal limits
-│   ├── checks/                     # 184 checks in 13 families (gen, str, pe, net, elf, off, rtf, pdf, lnk, scr, arc, htm, win)
+│   ├── checks/                     # 185 checks in 13 families (gen, str, pe, net, elf, off, rtf, pdf, lnk, scr, arc, htm, win)
 │   ├── correlation/                # 11 chain rules (CMB)
-│   ├── scoring/                    # deterministic scorer, weights.toml, AI providers, redaction, injection guard
+│   ├── scoring/                    # deterministic scorer, weights.toml, AI + TI HTTPS transports, redaction, injection guard
+│   ├── intel/                      # threat intelligence: IOC selection, providers, cache, lookup service
 │   ├── reporting/                  # console, JSON, Markdown, HTML
 │   ├── safety/                     # bounded I/O, safe names/fs/XML, text sanitising, defang
 │   ├── config/                     # defaults.toml + loader
 │   └── core/                       # models, check registry, contracts
-├── tests/                          # 1,886 tests; fixtures/builders generate harmless samples
+├── tests/                          # 1,946 tests; fixtures/builders generate harmless samples
 ├── tools/                          # seclint · catalog_sync · new_check · gen_config_doc
 └── docs/
-    ├── user/                       # install, quick start, CLI reference, reading reports, AI & privacy (TR)
-    ├── dev/                        # writing a check / a parser, fixture builders (TR)
-    ├── design/                     # PRD, check catalogue, AI scoring, security, architecture (TR)
-    ├── review/                     # QA, security, analyst and code reviews + fix reports (TR)
-    ├── reference/                  # static analysis checklist the catalogue is based on (TR)
+    ├── user/                       # install, quick start, CLI reference, reading reports, AI & privacy
+    ├── dev/                        # writing a check / a parser, fixture builders
+    ├── design/                     # PRD, check catalogue, AI scoring, security, architecture
+    ├── review/                     # QA, security, analyst and code reviews + fix reports
+    ├── reference/                  # static analysis checklist the catalogue is based on
     ├── examples/  schema/  screenshots/  security/
 ```
 

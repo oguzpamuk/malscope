@@ -100,12 +100,12 @@ def test_seclint_wp1_code_is_clean():
 def test_catalog_parse_and_sync_real_catalog():
     catalog = catalog_sync.parse_catalog(catalog_sync.CATALOG.read_text(encoding="utf-8"))
     mvp = [e for e in catalog.values() if e.priority == "mvp"]
-    assert len(mvp) == 195 and len(catalog) == 237  # + CMB-011 (S6)
+    assert len(mvp) == 196 and len(catalog) == 238  # + CMB-011 (S6)
     assert catalog["PE-005"].severity == "medium" and "4.1" in catalog["PE-005"].kl
     assert catalog_sync._kl_set("4.5 (PowerShell), 6.5 AA-9") == {"4.5", "6.5 AA-9"}
     report = catalog_sync.sync(catalog, ("malscope.checks", "malscope.correlation"))
     # Other WPs' in-progress modules may be missing or broken; the tool must report, not crash.
-    assert report.catalog_mvp == 195
+    assert report.catalog_mvp == 196
     assert all(isinstance(x, str) for x in report.missing + report.import_errors)
     assert report.failed(allow_missing=True) is bool(
         report.extra or report.priority_mismatch or report.severity_mismatch or report.import_errors

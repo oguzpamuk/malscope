@@ -35,6 +35,55 @@ IPV4: Final = register(
     r"(?<![\d.])(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:(?:\.|\[\.\])(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}(?![\d]|\.\d)",
     max_len=40,
 )
+EMAIL: Final = register(
+    "IOC_EMAIL_01",
+    r"(?<![\w.%+-])[a-z0-9][a-z0-9._%+-]{0,63}@(?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24}\b(?![\w-])",
+    max_len=360,
+)
+#: IPv6 candidate; validated with :mod:`ipaddress` (global unicast only).
+IPV6: Final = register(
+    "IOC_IPV6_01",
+    r"(?<![\w:.])(?:[0-9a-f]{1,4}:){1,7}(?::|(?::[0-9a-f]{1,4}){1,6}|[0-9a-f]{1,4})(?![\w:.])",
+    max_len=45,
+)
+
+# --------------------------------------------------------------------------- #
+# Host indicators (STR-027)
+# --------------------------------------------------------------------------- #
+#: MD5 / SHA-1 / SHA-256 as a standalone hex run (case-consistent, checked in code).
+FILE_HASH: Final = register(
+    "IOC_HASH_01",
+    r"(?<![0-9a-z])(?:[0-9a-f]{64}|[0-9a-f]{40}|[0-9a-f]{32})(?![0-9a-z])",
+    max_len=64,
+)
+_WORD: Final = r"[\w.{}$~-]{1,64}"
+#: Path segments: inner segments may contain single spaces (``Windows NT``,
+#: ``Program Files``) only when another backslash follows; the last segment has
+#: no spaces, so ``a.exe -arg`` or ``x.dll C:\...`` are not swallowed.
+_SEGS: Final = r"(?:\\{1,2}" + _WORD + r"(?: " + _WORD + r"){0,3}(?=\\)){0,23}\\{1,2}" + _WORD
+REGISTRY_KEY: Final = register(
+    "IOC_REGISTRY_01",
+    r"\b(?:HKLM|HKCU|HKCR|HKU|HKCC|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER|HKEY_CLASSES_ROOT|"
+    r"HKEY_USERS|HKEY_CURRENT_CONFIG)(?::)?" + _SEGS,
+    max_len=1700,
+)
+WIN_PATH: Final = register(
+    "IOC_PATH_01",
+    r"(?<![\w\\])(?:[a-z]:|%[a-z_()0-9]{2,32}%|\$env:[a-z_]{2,32}|\\\\\?\\[a-z]:)" + _SEGS,
+    max_len=1700,
+)
+UNIX_PATH: Final = register(
+    "IOC_PATH_02",
+    r"(?<![\w/.~-])(?:~|/tmp|/var/tmp|/dev/shm|/etc|/usr/local|/opt|/Library|/Users|/home|"
+    r"/root|/private/tmp|/System/Library)(?:/[\w.@+-]{1,64}){1,24}",
+    max_len=1700,
+)
+MUTEX: Final = register(
+    "IOC_MUTEX_01",
+    r"(?<![\w\\])(?:Global|Local|Session\\\d{1,3})\\[\w.{}@#$-]{3,100}",
+    max_len=120,
+)
+
 IP_URL: Final = register(
     "STR_IP_URL_01",
     r"\bh(?:tt|xx)ps?://(?:\[[0-9a-f:.]{2,45}\]|(?:\d{1,3}\.){3}\d{1,3}|0x[0-9a-f]{1,8}|\d{8,10})"

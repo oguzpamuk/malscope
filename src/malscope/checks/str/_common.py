@@ -22,6 +22,8 @@ from malscope.core.models import Evidence
 
 __all__ = [
     "ALLOWLIST_DOMAINS",
+    "hash_indicator",
+    "ipv6_indicator",
     "is_allowlisted",
     "is_external_ip",
     "mask_secret",
@@ -492,6 +494,47 @@ _NON_EXTERNAL_V4: Final = tuple(
         "255.255.255.255/32",
     )
 )
+
+
+def ipv6_indicator(value: str) -> str | None:
+    """Compressed form of a global IPv6 address that looks like an indicator, else ``None``.
+
+    Requires three or more non-empty groups and a digit so C++ scopes such as
+    ``Face::Add`` or MAC-like ``de:ad:be`` fragments are not reported.
+    """
+    groups = [g for g in value.split(":") if g]
+    if len(groups) < 3 or not any(c.isdigit() for c in value):
+        return None
+    try:
+        ip = ipaddress.IPv6Address(value)
+    except ValueError:
+        return None
+    if ip.ipv4_mapped is not None or not is_external_ip(str(ip)):
+        return None
+    return ip.compressed
+
+
+def hash_indicator(value: str) -> str | None:
+    """Lower-cased MD5/SHA-1/SHA-256 when ``value`` looks like a real digest, else ``None``.
+
+    A digest is written in one case and its bytes are spread evenly: about
+    6/16 of the characters are letters and about a quarter of the bytes are
+    below ``0x40``. Runs such as ``0000…``, ``0123456789abcdef…`` tables and
+    hex-encoded small integers (PDF glyph/width arrays, ``07051406060b…``) are
+    rejected.
+    """
+    if len(value) not in (32, 40, 64) or not (value.islower() or value.isupper()):
+        return None
+    low = value.lower()
+    letters = sum(not c.isdigit() for c in low)
+    if not 0.15 <= letters / len(low) <= 0.7 or len(set(low)) < 10:
+        return None
+    if "0123456789abcdef" in low or "fedcba9876543210" in low:
+        return None
+    small = sum(low[i] in "0123" for i in range(0, len(low), 2))
+    if small * 2 > len(low) * 0.65:  # >65 % of bytes < 0x40 (random: ~25 %)
+        return None
+    return low
 
 
 def is_external_ip(value: str | int) -> bool:

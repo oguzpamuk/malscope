@@ -86,6 +86,7 @@ from malscope.checks.str import (
 from malscope.checks.str import (
     str_026_hacktools as s026,
 )
+from malscope.checks.str import str_027_host_iocs as s027
 from malscope.core.check import CheckOutcome
 from malscope.core.context import ScanSettings
 from malscope.core.enums import CheckStatus, EvidenceKind, LocationKind, Severity
@@ -133,6 +134,29 @@ def test_str001_two_letter_tld_must_be_a_real_cctld() -> None:
     assert run(s001.str_network_iocs, "=Q{3.nB x.qq a.zz").status is PASSED
     v = values(run(s001.str_network_iocs, "mirror.example.tr cdn.example.de bit.ly"))
     assert v == ["mirror.example.tr", "cdn.example.de", "bit.ly"]
+
+
+def test_str001_ipv6_and_email() -> None:
+    out = run(
+        s001.str_network_iocs,
+        "c2 2a03:2880:f12f:83:face:b00c:0:25de mail Ops@Evil-Test.ru "
+        "noise fe80::1 ::1 Face::Add de:ad:be 12:30:45 user@host.invalid",
+    )
+    kinds = {(e.pattern_id, e.value) for e in out.drafts[0].evidence}
+    assert kinds == {
+        ("ioc.ipv6", "2a03:2880:f12f:83:face:b00c:0:25de"),
+        ("ioc.email", "ops@evil-test.ru"),
+    }
+
+
+def test_str001_binary_data_needs_plausible_domains() -> None:
+    body = "x 2.eg f.cm wq1.pe t.me update.badcdn.net"
+    for real in (FileType.PE_EXE, FileType.UNKNOWN, FileType.PDF):
+        assert sorted(values(run(s001.str_network_iocs, body, real))) == [
+            "t.me",
+            "update.badcdn.net",
+        ]
+    assert len(values(run(s001.str_network_iocs, body, FileType.TEXT))) == 5
 
 
 def test_str001_configured_allowlist() -> None:
@@ -383,3 +407,66 @@ def test_decoded_child_evidence_kind_and_binary_offsets() -> None:
     out = s013.str_inhibit_recovery(ctx)
     ev = out.drafts[0].evidence[0]
     assert ev.kind is EvidenceKind.DECODED_STRING and ev.offsets == (0x100,)
+
+
+# STR-027
+def test_str027_host_indicators_interleaved() -> None:
+    body = "\n".join(
+        [
+            "md5 44d88612fea8a8f36de82e1278abb02f",
+            "sha256 275A021BBFB6489E54D471899F7DB9D1663FC695EC2FE2A2C4538AABF651FD0F",
+            'reg add "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run" /v upd',
+            "k = 'HKEY_LOCAL_MACHINE\\\\SOFTWARE\\\\Microsoft\\\\Windows NT\\\\Winlogon'",
+            "copy %APPDATA%\\Microsoft\\upd.dll C:\\ProgramData\\cache",
+            "C:\\Users\\ahmet\\AppData\\Roaming\\svc.exe -arg $env:TEMP\\x.exe",
+            "/tmp/.x/kworker ~/Library/LaunchAgents/com.upd.plist ~/.bashrc ~/D",  # noqa: S108
+            "Global\\MsUpd_8812x Local\\{4F1A-77}",
+        ]
+    )
+    got = [(e.pattern_id, e.value) for e in run(s027.str_host_iocs, body).drafts[0].evidence]
+    assert set(got) == {
+        ("ioc.hash", "44d88612fea8a8f36de82e1278abb02f"),
+        ("ioc.hash", "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f"),
+        ("ioc.registry", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
+        ("ioc.registry", "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\Winlogon"),
+        ("ioc.path", "%APPDATA%\\Microsoft\\upd.dll"),
+        ("ioc.path", "C:\\ProgramData\\cache"),
+        ("ioc.path", "C:\\Users\\<user>\\AppData\\Roaming\\svc.exe"),
+        ("ioc.path", "$env:TEMP\\x.exe"),
+        ("ioc.path", "/tmp/.x/kworker"),  # noqa: S108 - indicator text, not a temp file
+        ("ioc.path", "~/Library/LaunchAgents/com.upd.plist"),
+        ("ioc.path", "~/.bashrc"),
+        ("ioc.mutex", "Global\\MsUpd_8812x"),
+        ("ioc.mutex", "Local\\{4F1A-77}"),
+    }
+
+
+def test_str027_round_robin_keeps_every_kind_under_the_cap() -> None:
+    paths = " ".join(f"C:\\Temp\\f{i}.exe" for i in range(40))
+    body = paths + " HKCU\\Software\\X Global\\MsUpd_1 44d88612fea8a8f36de82e1278abb02f"
+    out = run(s027.str_host_iocs, body)
+    kinds = {e.pattern_id for e in out.drafts[0].evidence}
+    assert kinds == {"ioc.hash", "ioc.registry", "ioc.path", "ioc.mutex"}
+    assert len(out.drafts[0].evidence) == 20 and out.metrics["indicators_total"] == 43
+
+
+def test_str027_rejects_non_indicators() -> None:
+    body = " ".join(
+        [
+            "0123456789abcdef0123456789abcdef",  # lookup table
+            "00000000000000000000000000000000",
+            "07051406060b18171c0b0d150e0b101b",  # hex-encoded small integers
+            "44D88612fea8a8f36de82e1278abb02f",  # mixed case
+            "/ID [<c97fe29b839bd43e1867aa7858207d1d>]",
+            "/DocChecksum /C5F4734B5764E663120B25CCBA13C6D5",
+            "uuid:6e8c7e1f7bdf5817a6cdaab176c485fa",
+            "C:\\Windows\\System32\\cmd.exe C:\\Program Files\\App\\app.exe",
+            "C:\\Users\\ahmet\\Documents HKLM",
+        ]
+    )
+    assert run(s027.str_host_iocs, body).status is PASSED
+
+
+def test_str027_keeps_public_profile_and_windows_temp() -> None:
+    v = values(run(s027.str_host_iocs, "C:\\Users\\Public\\Documents C:\\Windows\\Temp\\a.ps1"))
+    assert v == ["C:\\Users\\Public\\Documents", "C:\\Windows\\Temp\\a.ps1"]

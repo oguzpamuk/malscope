@@ -32,9 +32,17 @@ malscope --help | --version
 |---|---|
 | `--no-ai` | The AI is not used; the deterministic score is the final score. |
 | `--ai` | Enables the AI even if the configuration has `ai.enabled = false`. **Does not remove the key requirement.** Cannot be combined with `--no-ai` (exit 2). |
-| `--offline` | All network access disabled; no AI provider is created at all. Same as `MALSCOPE_OFFLINE=1`. |
+| `--offline` | All network access disabled: no AI provider is created and no threat-intelligence lookup is made. Same as `MALSCOPE_OFFLINE=1`. |
 | `--ai-provider anthropic\|mock` | Overrides the provider. `mock` uses no network and needs no key (for trying things out). |
 | `--debug-ai-payload FILE` | Writes the **masked** summary sent to the AI to a file with `0600` permissions. The file may still be sensitive; do not render it. |
+
+### Threat intelligence
+
+| Option | Description |
+|---|---|
+| `--no-intel` | No threat-intelligence lookups for this scan (same as `MALSCOPE_NO_INTEL=1`). The IOCs are still extracted and listed. |
+
+Lookups run only for providers whose key is set: `MALSCOPE_VT_API_KEY` (VirusTotal), `MALSCOPE_ABUSECH_API_KEY` (MalwareBazaar, URLhaus, ThreatFox), `MALSCOPE_ABUSEIPDB_API_KEY` (AbuseIPDB). See [AI configuration and privacy](ai-and-privacy.md#threat-intelligence-lookups) for what is looked up.
 
 ### Limits and checks
 
@@ -229,6 +237,24 @@ AI-assisted score (ADR-04/05). The API key is **never** written here; it is read
 | `max_evidence_chars_per_finding` | `256` | Evidence characters sent per finding. |
 | `divergence_threshold` | `30` | In the `strict` profile, the maximum points the AI score may fall below the deterministic score. |
 | `critical_floor` | `70` | Lower bound of the final score when an unsuppressed critical finding exists (ADR-06). |
+
+#### `[intel]`
+
+Passive threat-intelligence lookups of the important IOCs (file hashes, URLs, domains, IPs) at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. Nothing is uploaded. API keys are read only from `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is skipped. `--offline`, `--no-intel`, `MALSCOPE_NO_INTEL=1` and TLP `amber+strict`/`red` disable the stage.
+
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `true` | Whether the lookups run (`--no-intel` turns them off per scan). |
+| `providers` | `["virustotal", "malwarebazaar", "urlhaus", "threatfox", "abuseipdb"]` | Providers to use (each still needs its API key). |
+| `min_severity` | `"medium"` | A URL/domain/IP is looked up only when linked to a finding of at least this severity (named in its evidence, or in an artifact with a high/critical finding). The submitted file's hash is always looked up. |
+| `max_hashes` | `3` | File hashes per report (the submitted file counts as one; embedded executables/scripts follow, strongest finding first). |
+| `max_network` | `5` | URL/domain/IP indicators per report. |
+| `query_embedded_hashes` | `false` | Also look up hashes that are only mentioned in the content. |
+| `timeout_s` | `15.0` | Timeout of one request (seconds). |
+| `max_total_s` | `150.0` | Time budget for all lookups of one report; the rest is reported as `skipped`. |
+| `vt_requests_per_minute` | `4` | VirusTotal rate limit (public API: 4). |
+| `vt_malicious_min` | `3` | VirusTotal engines that must flag an indicator before it counts as malicious (fewer: suspicious). |
+| `cache_ttl_hours` | `24` | Lifetime of cached answers in `~/.cache/malscope` (0 disables the cache). |
 
 #### `[redaction]`
 

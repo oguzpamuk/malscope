@@ -100,6 +100,25 @@ malscope never states with certainty that a file is harmless; it only reports th
 - The HTML report has no scripts, external resources or clickable links; it carries a restrictive Content-Security-Policy.
 - In the Markdown report, sample values are inside code spans or code blocks; no link/image syntax can form.
 
-## 7. JSON report
+## 7. IOCs and threat intelligence
 
-`schema_version: "malscope.report/1"`. Schema: `docs/schema/report.schema.json`. Important fields: `check_stats` (counts), `check_results` (all pairs), `findings`, `scoring.deterministic.contributions` (contribution table), `scoring.ai` (AI metadata: provider, model, prompt version, latency, tokens, SHA256 of the summary sent), `scoring.policy_applied`. With `--no-ai`, two scans of the same file give identical output apart from the time fields.
+Every report lists the extracted IOCs: URLs, domains, IPv4/IPv6 addresses and e-mail addresses (`STR-001`) and file hashes, registry keys, file paths and mutex names (`STR-027`). Human-readable formats defang them; the JSON keeps raw values in `iocs[]`.
+
+When threat-intelligence lookups ran, the console shows an `Intel` block after the score and the Markdown/HTML reports a "Threat intelligence" section:
+
+```
+Intel      : 2 indicator(s) looked up · 1 MALICIOUS · 1 not found (VirusTotal, MalwareBazaar, URLhaus, ThreatFox)
+  MALICIOUS   hash   <sha256>  (submitted file)
+              VirusTotal 41/62 (trojan.powershell/downloader) · MalwareBazaar not found
+  NOT FOUND   domain telemetry-sync[.]top  (SCR-005, critical)
+              VirusTotal not found · URLhaus not found · ThreatFox not found
+```
+
+- The first column is the combined verdict, the text in parentheses why the indicator was chosen, the second line each provider's answer (`41/62` = engines flagging / engines that answered; `[cached]` = from the local cache).
+- `not found` means no provider knows the indicator; it is **not** a clean verdict — new or targeted infrastructure is usually unknown.
+- If the stage did not run, the block says why (`no API key set`, `--offline`, `TLP red` ...).
+- Provider permalinks are in the JSON (`threat_intel.indicators[].results[].link`); the HTML and Markdown reports contain no links on purpose.
+
+## 8. JSON report
+
+`schema_version: "malscope.report/1"`. Schema: `docs/schema/report.schema.json`. Important fields: `check_stats` (counts), `check_results` (all pairs), `findings`, `scoring.deterministic.contributions` (contribution table), `scoring.ai` (AI metadata: provider, model, prompt version, latency, tokens, SHA256 of the summary sent), `scoring.policy_applied`, `iocs` (raw values), `threat_intel` (status, providers, looked-up indicators with each provider's answer, `not_selected`). With `--no-ai` and `--no-intel`, two scans of the same file give identical output apart from the time fields.

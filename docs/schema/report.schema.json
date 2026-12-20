@@ -1048,6 +1048,131 @@
       ],
       "type": "object"
     },
+    "IntelIndicator": {
+      "additionalProperties": false,
+      "properties": {
+        "artifact_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "results": {
+          "items": {
+            "$ref": "#/$defs/IntelResult"
+          },
+          "type": "array"
+        },
+        "value": {
+          "type": "string"
+        },
+        "verdict": {
+          "enum": [
+            "malicious",
+            "suspicious",
+            "clean",
+            "not_found",
+            "error",
+            "skipped"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "reason",
+        "verdict"
+      ],
+      "type": "object"
+    },
+    "IntelResult": {
+      "additionalProperties": false,
+      "properties": {
+        "cached": {
+          "type": "boolean"
+        },
+        "detections": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "link": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source": {
+          "type": "string"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "verdict": {
+          "enum": [
+            "malicious",
+            "suspicious",
+            "clean",
+            "not_found",
+            "error",
+            "skipped"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "verdict"
+      ],
+      "type": "object"
+    },
     "KeyFinding": {
       "additionalProperties": false,
       "properties": {
@@ -1628,6 +1753,54 @@
       ],
       "type": "object"
     },
+    "ThreatIntel": {
+      "additionalProperties": false,
+      "properties": {
+        "duration_ms": {
+          "type": "integer"
+        },
+        "indicators": {
+          "items": {
+            "$ref": "#/$defs/IntelIndicator"
+          },
+          "type": "array"
+        },
+        "not_selected": {
+          "type": "integer"
+        },
+        "providers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "done",
+            "disabled",
+            "offline",
+            "tlp_blocked",
+            "no_api_keys",
+            "no_candidates"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "type": "object"
+    },
     "TokenUsage": {
       "additionalProperties": false,
       "properties": {
@@ -1881,6 +2054,16 @@
     },
     "target": {
       "$ref": "#/$defs/TargetInfo"
+    },
+    "threat_intel": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThreatIntel"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "tlp": {
       "anyOf": [

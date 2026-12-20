@@ -52,6 +52,7 @@ class MarkdownReporter:
         out += self._findings(report)
         out += self._suppressed(report)
         out += self._attack_iocs(report)
+        out += self._intel(report)
         out += self._score(report)
         out += self._coverage(report)
         out.append(f"---\n\n_{view.METHOD_STATEMENT}_\n")
@@ -207,6 +208,31 @@ class MarkdownReporter:
             ]
         else:
             lines.append("-")
+        return [*lines, ""]
+
+    @staticmethod
+    def _intel(report: Report) -> list[str]:
+        summary = view.intel_summary(report)
+        if summary is None:
+            return []
+        lines = ["## Threat intelligence (passive lookups)", "", _c(summary, 400), ""]
+        items = view.intel_indicators(report)
+        if items:
+            lines += [
+                _row("Verdict", "Kind", "Indicator", "Why looked up", "Answers"),
+                _row("---", "---", "---", "---", "---"),
+            ]
+            lines += [
+                _row(
+                    f"**{view.intel_verdict_text(i.verdict)}**",
+                    _c(i.kind, 10),
+                    _c(i.value, 300),
+                    _c(i.reason, 120),
+                    "<br>".join(_c(view.intel_result_text(r), 200) for r in i.results) or "-",
+                )
+                for i in items
+            ]
+            lines += ["", "_Provider permalinks are in the JSON report._"]
         return [*lines, ""]
 
     @staticmethod

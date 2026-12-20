@@ -1,10 +1,10 @@
-malscope 0.1.0 · catalog 2026.10 · run d8a2587c660e454e903d33c56de93480  (Method: static analysis only; the sample was not executed.)  [TLP:AMBER]
+malscope 0.1.0 · catalog 2026.10 · run e9a1ceac67b74b90add808d72510c536  (Method: static analysis only; the sample was not executed.)  [TLP:AMBER]
 
 Target     : invoice_iso_loader.iso
 SHA256     : 487aae605f451a0e6370965a33d0cc1663297acdfa2445ec1992208f1dbec2ff
 Real type  : iso (claimed: .iso)   Size: 46.0 KB
 
-Summary    : 241 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100
+Summary    : 245 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100
 
 Artifacts  : 4  (depth 2)
   invoice_iso_loader.iso  [iso]
@@ -12,7 +12,7 @@ Artifacts  : 4  (depth 2)
   └─ INVOICE.LNK  [lnk]
      └─ lnk.cmdline  [cmdline]
 
-Checks     : 241 evaluated  (passed 225 · hit 16)
+Checks     : 245 evaluated  (passed 229 · hit 16)
              not applicable 539 · skipped 0 · error 0
              Coverage: 100.0%
 
@@ -38,5 +38,7 @@ AI rationale (model output; not verified):
 Key        : F-0004 (increases_risk, moderate), F-0001 (increases_risk, moderate), F-0010 (increases_risk, moderate)
 Actions    : Gather context
 Limitations: Mock provider: no model was consulted
+
+Intel      : not used: no API key set (MALSCOPE_ABUSECH_API_KEY, MALSCOPE_ABUSEIPDB_API_KEY, MALSCOPE_VT_API_KEY)
 
 Reports    : example_report.json · example_report.md · example_report.html

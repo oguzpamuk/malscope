@@ -23,7 +23,7 @@ DEVIATIONS = {
     ("GEN-020", "rule_ref"): "11.3/capability/yara_hunting",
     ("ELF-006", "rule_ref"): None,
 }
-EXPECTED_MVP = {"GEN": 22, "STR": 26, "PE": 34, "NET": 7, "ELF": 7}
+EXPECTED_MVP = {"GEN": 22, "STR": 27, "PE": 34, "NET": 7, "ELF": 7}
 
 
 def _catalog() -> dict[str, dict[str, object]]:

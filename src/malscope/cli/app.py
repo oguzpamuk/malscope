@@ -61,13 +61,21 @@ def _scan_parser(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> No
         help="enable AI even if disabled in config (a key is still required)",
     )
     ai.add_argument(
-        "--offline", action="store_true", help="disable all network access (including AI)"
+        "--offline",
+        action="store_true",
+        help="disable all network access (AI and threat-intelligence lookups)",
     )
     ai.add_argument("--ai-provider", choices=("anthropic", "mock"), help="override the provider")
     ai.add_argument(
         "--debug-ai-payload",
         metavar="FILE",
         help="write the masked summary sent to the AI to a 0600 file",
+    )
+    ti = p.add_argument_group("threat intelligence (passive lookups of important IOCs)")
+    ti.add_argument(
+        "--no-intel",
+        action="store_true",
+        help="do not look up hashes/URLs/domains/IPs at VirusTotal, abuse.ch or AbuseIPDB",
     )
     lim = p.add_argument_group("limits and checks")
     lim.add_argument("-c", "--config", metavar="FILE", help="TOML configuration file")

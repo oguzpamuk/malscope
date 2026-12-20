@@ -218,7 +218,7 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "orchestrator never imports sample-touching code (RV-01)"
 type = "forbidden"
-source_modules = ["malscope.scoring", "malscope.reporting", "malscope.cli", "malscope.pipeline", "malscope.correlation"]
+source_modules = ["malscope.scoring", "malscope.reporting", "malscope.cli", "malscope.pipeline", "malscope.correlation", "malscope.intel"]
 forbidden_modules = ["malscope.analyzers", "malscope.extractors", "malscope.checks"]
 
 [[tool.importlinter.contracts]]
@@ -227,5 +227,6 @@ type = "forbidden"
 source_modules = [
   "malscope.core", "malscope.pipeline", "malscope.worker", "malscope.analyzers",
   "malscope.extractors", "malscope.checks", "malscope.reporting", "malscope.cli",
+  "malscope.intel",
 ]
 forbidden_modules = ["anthropic", "httpx", "requests", "urllib.request", "http.client"]

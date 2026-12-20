@@ -6,7 +6,7 @@
 
 - **Verdict:** MALICIOUS · risk **critical** · confidence **moderate**
 - **Score:** `AI 71/100 (confidence: moderate) · deterministic 71/100 · FINAL 71/100  \[source: ai\]`
-- `241 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100`
+- `245 checks run (not applicable 539, skipped 0, error 0) · 13 findings (critical 1, high 3, medium 4, low 2, info 3) · AI score 71/100 (malicious, moderate) · deterministic score 71/100 · final score 71/100`
 
 ## Sample identity
 
@@ -18,7 +18,7 @@
 | Real type | `iso` |
 | Claimed extension | `.iso` |
 | Tool / catalog | `0.1.0` / `2026.10` |
-| Run | `d8a2587c660e454e903d33c56de93480` · `2026-12-17T09:05:12.989Z` |
+| Run | `e9a1ceac67b74b90add808d72510c536` · `2026-12-20T21:14:01.933Z` |
 
 ## Artifact tree
 
@@ -268,6 +268,11 @@ invoice_iso_loader.iso  [iso]
 
 -
 
+## Threat intelligence (passive lookups)
+
+`not used: no API key set (MALSCOPE_ABUSECH_API_KEY, MALSCOPE_ABUSEIPDB_API_KEY, MALSCOPE_VT_API_KEY)`
+
+
 ## Score explanation
 
 - Final: **71/100** (source `ai`, clamped: no)
@@ -300,7 +305,7 @@ invoice_iso_loader.iso  [iso]
 
 ### AI rationale (model output; not verified)
 
-- status `ok` · provider `mock` · model `mock-1` · prompt `malscope-score-v1.0.0` · attempts 1 · 5 ms · token 100/50 · payload 7169 B (`d353a1331f06599b87aa35d6e3da82ca50185961596f7a97b7c2784934312b7b`)
+- status `ok` · provider `mock` · model `mock-1` · prompt `malscope-score-v1.0.0` · attempts 1 · 5 ms · token 100/50 · payload 7169 B (`de1222a4d3cc7ec0c7fe76b303d32bb3b0b7180adbf045adc0afb7de520d924c`)
 - AI score: **71/100** (malicious, moderate)
 
 ```text
@@ -321,7 +326,7 @@ Mock provider echoed the deterministic baseline; top finding F-0004.
 
 ## Coverage and limitations
 
-- Evaluated (passed + hit): 241 · not applicable: 539 · skipped: 0 · error: 0 · coverage: 100.0%
+- Evaluated (passed + hit): 245 · not applicable: 539 · skipped: 0 · error: 0 · coverage: 100.0%
 
 ---
 

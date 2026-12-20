@@ -104,6 +104,10 @@ def orch(monkeypatch, tmp_path):
         "MALSCOPE_CONFIG",
         "MALSCOPE_OFFLINE",
         "MALSCOPE_NO_AI",
+        "MALSCOPE_NO_INTEL",
+        "MALSCOPE_VT_API_KEY",
+        "MALSCOPE_ABUSECH_API_KEY",
+        "MALSCOPE_ABUSEIPDB_API_KEY",
     ):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.chdir(tmp_path)
@@ -388,3 +392,46 @@ def test_console_output_has_no_raw_escapes(orch, tmp_path, capsys):
 
 def test_module_entrypoint_exists():
     assert Path(sys.modules["malscope.cli"].__file__).exists()
+
+
+@pytest.fixture
+def intel_calls(monkeypatch, tmp_path):
+    """Fake TI transport (no network) and an isolated answer cache."""
+    import malscope.intel.service as intel_service
+
+    calls: list[str] = []
+
+    def fake(method, url, headers, body, timeout):
+        calls.append(url)
+        return 404, b"{}"
+
+    monkeypatch.setattr(intel_service, "_default_transport", fake)
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    return calls
+
+
+def _intel_status(tmp_path):
+    doc = json.loads(next((tmp_path / "o").glob("*.json")).read_text(encoding="utf-8"))
+    return doc["threat_intel"]
+
+
+def test_intel_lookup_runs_with_key_and_key_is_removed(orch, tmp_path, monkeypatch, intel_calls):
+    monkeypatch.setenv("MALSCOPE_VT_API_KEY", "vt-test-key")
+    rc = main(["scan", str(_sample(tmp_path)), "--no-ai", "-q", "-o", str(tmp_path / "o")])
+    assert rc == 0
+    ti = _intel_status(tmp_path)
+    assert ti["status"] == "done" and ti["indicators"][0]["verdict"] == "not_found"
+    assert len(intel_calls) == 1 and "virustotal.com/api/v3/files/" in intel_calls[0]
+    assert "MALSCOPE_VT_API_KEY" not in os.environ
+
+
+@pytest.mark.parametrize(("flag", "status"), [("--no-intel", "disabled"), ("--offline", "offline")])
+def test_intel_flags_prevent_lookups(orch, tmp_path, monkeypatch, intel_calls, flag, status):
+    monkeypatch.setenv("MALSCOPE_VT_API_KEY", "vt-test-key")
+    main(["scan", str(_sample(tmp_path)), "--no-ai", flag, "-q", "-o", str(tmp_path / "o")])
+    assert _intel_status(tmp_path)["status"] == status and intel_calls == []
+
+
+def test_intel_without_keys_reports_why(orch, tmp_path, intel_calls):
+    main(["scan", str(_sample(tmp_path)), "--no-ai", "-o", str(tmp_path / "o")])
+    assert _intel_status(tmp_path)["status"] == "no_api_keys" and intel_calls == []
