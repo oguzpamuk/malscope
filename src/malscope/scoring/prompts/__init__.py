@@ -24,14 +24,22 @@ __all__ = [
     "render_user_message",
 ]
 
-PROMPT_VERSION: Final = "malscope-score-v1.0.0"
-_FILES: Final = {PROMPT_VERSION: ("system_v1_0_0.txt", "user_v1_0_0.txt")}
+PROMPT_VERSION: Final = "malscope-score-v1.1.0"
+#: Every shipped version stays loadable (``[ai] prompt_version``) so earlier
+#: reports can be reproduced.
+_FILES: Final = {
+    "malscope-score-v1.0.0": ("system_v1_0_0.txt", "user_v1_0_0.txt"),
+    "malscope-score-v1.1.0": ("system_v1_1_0.txt", "user_v1_1_0.txt"),
+}
 
 #: Fixed FR-33 retry notes; they never contain model or sample text (AIS §6.2).
 RETRY_NOTES: Final[dict[str, str]] = {
     "schema_invalid": "the response must be one JSON object matching the response schema exactly",
     "out_of_range": "score must be an integer 0-100",
-    "unknown_finding_id": "key_findings ids must be copied from input ids",
+    "unknown_finding_id": (
+        "every key_findings id must equal the id of an object in the findings array; "
+        "ids seen only inside evidence are not valid"
+    ),
     "timeout": "the previous request timed out; answer concisely",
     "max_tokens": "the previous answer was cut off; keep the rationale short",
 }

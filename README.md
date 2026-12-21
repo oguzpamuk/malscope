@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Checks](https://img.shields.io/badge/checks-196-orange)
 ![Dependencies](https://img.shields.io/badge/core%20deps-stdlib%20only-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1%2C954%20passing-success)
+![Tests](https://img.shields.io/badge/tests-1%2C978%20passing-success)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
@@ -377,7 +377,7 @@ Still, you are handling malware: run malscope as an unprivileged user, keep samp
 ## 🧪 Quality gates
 
 ```bash
-python -m pytest -q                       # 1,954 tests: unit, integration, security, QA, calibration, ReDoS
+python -m pytest -q                       # 1,978 tests: unit, integration, security, QA, calibration, ReDoS
 ruff check src tests tools && black --check src tests tools
 mypy --strict src/malscope
 python tools/seclint.py src               # forbidden-API scan (eval, pickle, subprocess, extractall …)
@@ -409,7 +409,7 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 │   ├── safety/                     # bounded I/O, safe names/fs/XML, text sanitising, defang
 │   ├── config/                     # defaults.toml + loader
 │   └── core/                       # models, check registry, contracts
-├── tests/                          # 1,954 tests; fixtures/builders generate harmless samples
+├── tests/                          # 1,978 tests; fixtures/builders generate harmless samples
 ├── tools/                          # seclint · catalog_sync · new_check · gen_config_doc
 └── docs/
     ├── user/                       # install, quick start, CLI reference, reading reports, AI & privacy

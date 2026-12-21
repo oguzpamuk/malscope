@@ -11,12 +11,17 @@ All notable changes to this project are documented here. The format follows
 - **More IOC types**: `STR-001` now also extracts IPv6 and e-mail addresses; the new `STR-027` extracts file hashes (MD5/SHA-1/SHA-256), registry keys, file paths in user-writable locations and mutex names. Every report lists them (196 checks).
 - **Threat-intelligence lookups** of the important IOCs at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB (`malscope/intel`). Only passive lookups (nothing uploaded, no scan submission); only the submitted file's hash, embedded executables/scripts and network IOCs tied to a medium+ finding are looked up; indicators no provider knows are reported as `not found`. New `threat_intel` report section (console, JSON, Markdown, HTML), `[intel]` config, `--no-intel` / `MALSCOPE_NO_INTEL`, keys from `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY`, `MALSCOPE_ABUSEIPDB_API_KEY`; VirusTotal rate limit and circuit breaker shared by every file of a directory scan, per-report time budget, a 24 h answer cache, and a warning when a provider rejects the key or the quota is exhausted. `--offline` and TLP `amber+strict`/`red` disable the lookups.
 
+- **AI prompt v1.1.0** (`malscope-score-v1.1.0`, v1.0.0 still selectable), reviewed and blind-tested with Claude Fable on ten captured requests: correct trust boundaries (file names and paths are sample-derived), a field glossary, pipeline-artefact explanation, injection rule with magnitudes and false-positive guidance, attack-chain and enabler-vs-payload calibration, `likely_benign` only with full visibility, confidence defined for benign outcomes.
+- **Scoring guardrails**: `limited_visibility_no_benign` policy (encrypted/unparsable/skipped content, packer or low-visibility findings); prompt injection in the file name or archive paths is detected; the "Within static analysis scope" note is enforced on the final score; finding references are sent as trusted ids and `omitted.suppressed` explains hits that became no finding.
+- **SCR-004** escalates to high when the script also starts a process with a hidden window (download-then-run droppers split over several statements); a hidden `msiexec` launch stays medium.
+
 ### Removed
 
 - The GitHub Actions workflow (`.github/workflows/ci.yml`); run the checks in `CONTRIBUTING.md` locally.
 
 ### Fixed
 
+- **AI answers rejected over planted ids**: a `key_findings` id that was not sent (for example a fake `F-9999` placed in the sample) no longer fails the whole AI answer; the entry is dropped and flagged.
 - **Script member access read as a domain**: a bare domain followed by `=` or `(` (`a.download = name` in HTML smuggling pages) is no longer reported as an IOC.
 - **Short look-alike domains in binary data**: in binary artifacts a bare domain needs 8+ characters and a non-numeric second-level label of 3+ characters (`t.me`, `bit.ly` and similar short hosts exempt), so printable islands such as `2.eg` or `f.cm` are no longer reported.
 - **STR-001 false domains from PDF fonts**: a two-letter TLD now has to be a delegated country-code TLD (`3.nb` is no longer reported), and decoded PDF font-program and image streams add only printable runs of 8+ bytes to the text view instead of their raw glyph/pixel bytes.

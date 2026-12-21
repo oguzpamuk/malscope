@@ -106,6 +106,35 @@ DLX_G_FETCH: Final = re.compile(r"XMLHTTP|WinHttp\.WinHttpRequest", _I)
 DLX_G_SAVE: Final = re.compile(r"\.responseBody|SaveToFile", _I)
 DLX_G_RUN: Final = re.compile(r"\.Run\b|ShellExecute|\.Exec\b", _I)
 
+#: Hidden process start (SCR-004 escalation). Anchors are found first (bounded
+#: count) and each tail is matched at its anchor only, so padding cannot make
+#: the scan quadratic. ``start``/``cmd start`` are not anchors (npm start, prose).
+HIDDEN_ANCHOR: Final = re.compile(
+    r"\b(?:Start-Process|saps)\b|\.Run\b|\bCreateNoWindow\b|\b(?:Process)?WindowStyle\b", _I
+)
+#: PowerShell: ``-Wi[ndowStyle] Hidden`` / ``:Hidden`` / ``'Hidden'`` / ``1`` on the same line.
+HIDDEN_PS_TAIL: Final = re.compile(
+    r"(?:Start-Process|saps)\b[^\r\n;|]{0,300}?-Wi(?:n(?:d(?:o(?:w(?:S(?:t(?:y(?:le?)?)?)?)?)?)?)?)?"
+    r"(?:\s+|\s*:\s*)['\"]?(?:H(?:i(?:d(?:d(?:en?)?)?)?)?|1)\b",
+    _I,
+)
+#: WSH ``.Run cmd, 0`` / ``.Run(cmd, vbHide`` - the SECOND argument is the window style.
+HIDDEN_WSH_TAIL: Final = re.compile(
+    r"\.Run\s*\(?\s*(?:\"[^\"\r\n]{0,300}\"|'[^'\r\n]{0,300}'|[^,()\r\n]{1,300})"
+    r"\s*,\s*(?:0|vbHide)\s*(?:,|\)|$)",
+    _I | re.MULTILINE,
+)
+#: .NET ``CreateNoWindow = $true`` / ``WindowStyle = 'Hidden'`` /
+#: ``[...ProcessWindowStyle]::Hidden``.
+HIDDEN_NET_TAIL: Final = re.compile(
+    r"CreateNoWindow\s*=\s*\$?true\b|WindowStyle\s*=\s*[^\r\n;]{0,60}?Hidden\b"
+    r"|ProcessWindowStyle\]::Hidden\b",
+    _I,
+)
+#: A hidden launch of the system installer is a managed deployment, not a dropper.
+HIDDEN_INSTALLER: Final = re.compile(r"\bmsiexec(?:\.exe)?\b", _I)
+WSH_CONTEXT: Final = re.compile(r"WScript\.Shell|CreateObject|ActiveXObject|WshShell", _I)
+
 # --- SCR-006 LOLBin / proxy execution ----------------------------------------
 LOLBIN_EXEC: Final = _compile(
     _I,

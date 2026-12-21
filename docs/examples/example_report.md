@@ -18,7 +18,7 @@
 | Real type | `iso` |
 | Claimed extension | `.iso` |
 | Tool / catalog | `0.1.0` / `2026.10` |
-| Run | `e9a1ceac67b74b90add808d72510c536` · `2026-12-20T21:14:01.933Z` |
+| Run | `90c6a3b18a4c46e09d5fcf8ae6d60f4d` · `2026-12-21T19:52:40.736Z` |
 
 ## Artifact tree
 
@@ -305,7 +305,7 @@ invoice_iso_loader.iso  [iso]
 
 ### AI rationale (model output; not verified)
 
-- status `ok` · provider `mock` · model `mock-1` · prompt `malscope-score-v1.0.0` · attempts 1 · 5 ms · token 100/50 · payload 7169 B (`de1222a4d3cc7ec0c7fe76b303d32bb3b0b7180adbf045adc0afb7de520d924c`)
+- status `ok` · provider `mock` · model `mock-1` · prompt `malscope-score-v1.1.0` · attempts 1 · 5 ms · token 100/50 · payload 7172 B (`12b5cc06a15ecbf9812831f46a698219bbe22694cc0c0f83b72ef694e396365f`)
 - AI score: **71/100** (malicious, moderate)
 
 ```text

@@ -227,7 +227,7 @@ AI-assisted score (ADR-04/05). The API key is **never** written here; it is read
 | `timeout_s` | `60.0` | AI request timeout (seconds). |
 | `max_retries` | `2` | Retries on transient errors. |
 | `max_output_tokens` | `8000` | Maximum tokens for the response. |
-| `prompt_version` | `"malscope-score-v1.0.0"` | System prompt version (written into the report). |
+| `prompt_version` | `"malscope-score-v1.1.0"` | System prompt version (written into the report). |
 | `prompt_cache` | `true` | Whether to use prompt caching. |
 | `min_severity` | `"low"` | The AI is not called if the highest finding is below this. |
 | `share_deterministic` | `true` | Whether the deterministic score and contributions are sent to the AI. |

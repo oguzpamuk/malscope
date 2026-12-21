@@ -180,8 +180,13 @@ class InjectionReport:
 _FAMILY_OF: Final = {pid: fam for pid, fam, _ in INJECTION_PATTERNS}
 
 
-def scan_findings(findings: Iterable[Finding]) -> InjectionReport:
-    """Scan counted findings' evidence values and artifact paths (pre-redaction)."""
+def scan_findings(findings: Iterable[Finding], extra_texts: Iterable[str] = ()) -> InjectionReport:
+    """Scan counted findings' evidence values and artifact paths (pre-redaction).
+
+    ``extra_texts`` are other sample-derived strings that reach the AI outside a
+    finding (the submitted file's name, every artifact-tree path); a hit there
+    marks the report as detected without a finding id.
+    """
     ids: set[str] = set()
     patterns: set[str] = set()
     via_check = False
@@ -198,8 +203,10 @@ def scan_findings(findings: Iterable[Finding]) -> InjectionReport:
         if hits:
             ids.add(f.id)
             patterns |= hits
+    extra_hits = {p for t in extra_texts for p in scan_text(t)}
+    patterns |= extra_hits
     return InjectionReport(
-        detected=bool(ids) or via_check,
+        detected=bool(ids) or via_check or bool(extra_hits),
         finding_ids=tuple(sorted(ids)),
         patterns=tuple(sorted(patterns)),
         families=tuple(sorted({_FAMILY_OF[p] for p in patterns})),

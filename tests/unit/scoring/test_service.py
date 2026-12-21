@@ -54,11 +54,6 @@ def test_ac13a_valid_answer_is_final():
     [
         (mock_answer(50, extra=1), AIStatus.INVALID_RESPONSE, "schema_invalid"),
         (mock_answer(150), AIStatus.INVALID_RESPONSE, "out_of_range"),
-        (
-            mock_answer(50, key_findings=[{**KF[0], "id": "F-0999"}]),
-            AIStatus.INVALID_RESPONSE,
-            "unknown_finding_id",
-        ),
         (ProviderTimeout("t"), AIStatus.TIMEOUT, "timeout"),
         (ProviderTruncated("max_tokens"), AIStatus.INVALID_RESPONSE, "max_tokens"),
     ],
@@ -313,11 +308,23 @@ def test_pi10_exfil_rationale_sanitised():
     assert "output_sanitized" in r.ai.flags
 
 
-def test_pi12_invented_id_retries_then_falls_back():
+def test_pi12_invented_id_is_dropped_not_fatal():
+    # A planted "F-9999" must not knock the AI out (v1.1.0): the entry is dropped,
+    # the answer is kept and the critical floor still applies.
     bad = mock_answer(5, key_findings=[{**KF[0], "id": "F-9999", "direction": "decreases_risk"}])
-    svc, _ = _svc([bad, bad])
+    svc, prov = _svc([bad])
     r = svc.score(scoring_input([CRIT]))
-    assert r.ai.reason == "unknown_finding_id" and r.final_score >= 70
+    assert len(prov.requests) == 1 and r.ai.status is AIStatus.OK
+    assert r.ai.key_findings == () and "unknown_finding_id_dropped" in r.ai.flags
+    assert r.final_score >= 70
+
+
+def test_scope_note_follows_the_final_score():
+    low = mock_answer(5, "likely_benign", "high", limitations=[])
+    svc, _ = _svc([low])
+    r = svc.score(scoring_input([HIGH]))
+    assert r.final_score < 20 and r.ai.limitations[0] == "Within static analysis scope"
+    assert "scope_note_added" in r.ai.flags
 
 
 def test_pi13_length_attack():

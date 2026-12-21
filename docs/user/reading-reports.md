@@ -71,6 +71,7 @@ The **contribution table** in the "Score explanation" section of the Markdown/HT
 | `injection_no_downgrade` | A prompt-injection pattern was found in the sample (pattern scan, an `STR-007` finding or the model's own `injection_observed` flag) | The AI score **cannot go below** the deterministic score |
 | `score_divergence` | `|AI − deterministic| > 30` | The score does not change; a **warning** is given — review both scores and the rationale together |
 | `incomplete_no_benign` | The analysis could not complete (`analysis_incomplete`) | The verdict cannot be `likely_benign` / `no_static_evidence`; it becomes `inconclusive` |
+| `limited_visibility_no_benign` | Checks were skipped because content was encrypted, unparsable, too large or too slow, or a packer / low-visibility finding (PE-001, CMB-010) exists | Same: the verdict becomes `inconclusive`, confidence at most `moderate` |
 | `strict` profile (optional) | `scoring.policy_profile = "strict"` | The AI cannot be more than 30 below the deterministic score; `likely_benign` → `inconclusive` |
 
 Every rule applied is written to the `policy_applied` list in the report (with before/after values and the reason). The source field:
@@ -91,7 +92,7 @@ Every rule applied is written to the `policy_applied` list in the report (with b
 
 malscope never states with certainty that a file is harmless; it only reports the scope of the static analysis.
 
-**Confidence:** `high` means direct evidence (decoded payload, verified rule), `moderate` several indirect but consistent signals, `low` limited visibility (packed/encrypted content, many skipped checks, low coverage). If the analysis is incomplete, confidence is at most `moderate`.
+**Confidence:** `high` means direct evidence (decoded payload, verified rule), `moderate` several indirect but consistent signals, `low` limited visibility (packed/encrypted content, many skipped checks, low coverage). If the analysis is incomplete or visibility is limited, confidence is at most `moderate`.
 
 ## 6. Safe display
 

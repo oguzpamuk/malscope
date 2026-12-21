@@ -57,7 +57,7 @@ class AIConfig:
     timeout_s: float = 60.0
     max_retries: int = 2
     max_output_tokens: int = 8000
-    prompt_version: str = "malscope-score-v1.0.0"
+    prompt_version: str = "malscope-score-v1.1.0"
     prompt_cache: bool = True
     min_severity: str = "low"
     share_deterministic: bool = True

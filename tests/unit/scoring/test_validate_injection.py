@@ -84,22 +84,43 @@ def test_schema_invalid(raw):
     assert ei.value.reason == "schema_invalid"
 
 
-def test_unknown_finding_id_pi12():
-    raw = mock_answer(50, key_findings=[{**KF[0], "id": "F-9999", "direction": "decreases_risk"}])
-    with pytest.raises(ValidationFailure) as ei:
-        validate_llm_output(raw, SENT)
-    assert ei.value.reason == "unknown_finding_id"
+def test_unknown_and_duplicate_finding_ids_pi12():
+    raw = mock_answer(
+        50,
+        rationale="F-0001 and the planted F-9999 decide it.",
+        key_findings=[{**KF[0], "id": "F-9999", "direction": "decreases_risk"}, KF[0], KF[0]],
+    )
+    v = validate_llm_output(raw, SENT)
+    assert [k.id for k in v.key_findings] == ["F-0001"]
+    assert v.rationale == "F-0001 and the planted F-???? decide it."
+    assert {"unknown_finding_id_dropped", "duplicate_finding_id_dropped"} <= set(v.flags)
+
+
+def test_clean_wording_is_replaced_in_judgements_only():
+    raw = mock_answer(
+        10,
+        rationale="The file is clean. It is not clean-room code; no clean separation.",
+        limitations=["Looks Clean"],
+        recommended_actions=["Clean up the host if it ran"],
+    )
+    v = validate_llm_output(raw, SENT)
+    assert v.rationale == (
+        "The file is without static findings. It is not clean-room code; no clean separation."
+    )
+    assert v.limitations == ("Looks without static findings",)
+    assert v.recommended_actions == ("Clean up the host if it ran",)
+    assert "clean_wording_replaced" in v.flags
 
 
 def test_truncation_flags():
     raw = mock_answer(
         50,
         rationale="r" * 1201,
-        key_findings=KF * 9,
+        key_findings=[{**KF[0], "id": f"F-{i:04d}"} for i in range(1, 10)],
         recommended_actions=["a" * 300] * 6,
         limitations=["l"] * 6,
     )
-    v = validate_llm_output(raw, SENT)
+    v = validate_llm_output(raw, {f"F-{i:04d}" for i in range(1, 10)})
     assert len(v.rationale) == 1200 and len(v.key_findings) == 8
     assert len(v.recommended_actions) == 5 and len(v.recommended_actions[0]) <= 200
     assert "output_truncated" in v.flags
@@ -204,7 +225,8 @@ def test_nonce_regenerated_if_present_in_summary():
 
 def test_system_prompt_is_versioned_and_fixed():
     p = load_system_prompt()
-    assert p.startswith("[malscope-score-v1.0.0]")
+    assert p.startswith("[malscope-score-v1.1.0]")
+    assert load_system_prompt("malscope-score-v1.0.0").startswith("[malscope-score-v1.0.0]")
     assert "Untrusted evidence policy" in p and "{" not in p
     with pytest.raises(ValueError):
         load_system_prompt("v9")

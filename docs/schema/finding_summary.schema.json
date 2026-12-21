@@ -122,6 +122,9 @@
                 "kind": {
                   "type": "string"
                 },
+                "ref": {
+                  "type": "string"
+                },
                 "untrusted": {
                   "type": "string"
                 }
@@ -225,11 +228,15 @@
         },
         "count": {
           "type": "integer"
+        },
+        "suppressed": {
+          "type": "integer"
         }
       },
       "required": [
         "count",
-        "by_severity"
+        "by_severity",
+        "suppressed"
       ],
       "type": "object"
     },

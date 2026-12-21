@@ -7,7 +7,13 @@ counts only in a WSH context (``ActiveXObject`` present). URLs on the same
 line are added as evidence.
 
 Severity: medium - remote payload retrieval capability; installers and
-update scripts do the same.
+update scripts do the same. High when the same script also starts a process
+with a hidden window (``Start-Process``/``saps ... -WindowStyle Hidden`` incl.
+``-Wi h``, ``:Hidden``, ``'Hidden'``; WSH ``.Run cmd, 0``/``vbHide`` as the
+second argument in a WSH context; ``CreateNoWindow = $true``,
+``WindowStyle = Hidden``): download plus hidden execution is the dropper
+pattern, split over several statements so SCR-005 does not see it. A hidden
+``msiexec`` launch (managed deployment) and visible installers stay medium.
 
 FP: medium - installation and update scripts.
 """
@@ -21,6 +27,35 @@ from malscope.core.context import CheckContext
 from malscope.core.enums import EvidenceForm, ScoreCategory, Severity
 from malscope.core.modelkeys import SCRIPT
 from malscope.core.models import Evidence
+
+_MAX_ANCHORS = 2000
+
+
+def hidden_run(text: str) -> cm.Match | None:
+    """First hidden process start in ``text`` (not a hidden ``msiexec``), else ``None``.
+
+    Anchors are located with a cheap pattern (at most 2000), then the
+    PowerShell / WSH / .NET tail is matched at each anchor only.
+    """
+    wsh = pt.WSH_CONTEXT.search(text) is not None
+    for n, anchor in enumerate(pt.HIDDEN_ANCHOR.finditer(text)):
+        if n >= _MAX_ANCHORS:
+            return None
+        word = anchor.group(0).lower()
+        if word in ("start-process", "saps"):
+            tail = pt.HIDDEN_PS_TAIL.match(text, anchor.start())
+        elif word == ".run":
+            tail = pt.HIDDEN_WSH_TAIL.match(text, anchor.start()) if wsh else None
+        else:
+            tail = pt.HIDDEN_NET_TAIL.match(text, anchor.start())
+        if tail is None:
+            continue
+        line_end = text.find("\n", tail.end())
+        line = text[anchor.start() : line_end if line_end != -1 else len(text)]
+        if pt.HIDDEN_INSTALLER.search(line[:400]):
+            continue
+        return cm.Match("SCR_DL_HIDDEN_RUN", tail.group(0), anchor.start())
+    return None
 
 
 @check(
@@ -61,4 +96,14 @@ def scr_download_cradle(ctx: CheckContext) -> CheckOutcome:
                     form=EvidenceForm.STRING, value=url.group(0), kind=ev.kind, location=ev.location
                 )
             )
-    return cm.outcome(evidence, default=Severity.MEDIUM, patterns_evaluated=len(patterns))
+    hidden = hidden_run(cm.bounded(raw)) if evidence else None
+    if hidden is not None:
+        # second item: the summary sent to the AI keeps only the first few
+        evidence.insert(1, cm.match_evidence(ctx, hidden, raw))
+    return cm.outcome(
+        evidence,
+        default=Severity.MEDIUM,
+        severity=Severity.HIGH if hidden is not None else None,
+        reason="download plus a process started with a hidden window" if hidden else None,
+        patterns_evaluated=len(patterns) + 1,
+    )

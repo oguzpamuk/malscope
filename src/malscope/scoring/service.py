@@ -35,7 +35,12 @@ from malscope.scoring.api import DEFAULT_SCORER, SCORERS, ScoringInput
 from malscope.scoring.decide import AIFlags, decide
 from malscope.scoring.deterministic import DeterministicScorer, Weights, load_weights
 from malscope.scoring.injection import InjectionReport, scan_findings
-from malscope.scoring.policy import PolicyInput, apply_policy
+from malscope.scoring.policy import (
+    LOW_VISIBILITY_CHECKS,
+    PolicyInput,
+    apply_policy,
+    limited_visibility,
+)
 from malscope.scoring.prompts import load_system_prompt, make_nonce, render_user_message
 from malscope.scoring.providers.base import (
     ProviderAuthError,
@@ -226,7 +231,10 @@ class ScoringService:
         det = self.deterministic.score(
             inp.findings, inp.check_stats, analysis_incomplete=inp.analysis_incomplete
         )
-        injection = scan_findings(inp.findings)
+        injection = scan_findings(
+            inp.findings,
+            extra_texts=(inp.root.name_display, *(n.path for n in inp.tree)),
+        )
         self.last_injection = injection
         self.last_summary = None
         decision = decide(
@@ -247,18 +255,21 @@ class ScoringService:
             if decision.warn:
                 log.warning("AI not used: %s; deterministic score used", decision.reason)
             ai = self._fallback(det, inp, decision.status, decision.reason)
-        return apply_policy(
+        result = apply_policy(
             PolicyInput(
                 deterministic=det,
                 ai=ai,
                 findings=inp.findings,
                 injection_detected=injection.detected,
                 analysis_incomplete=inp.analysis_incomplete,
+                limited_visibility=limited_visibility(inp.check_stats.skipped_by_reason)
+                or any(f.counts and f.check_id in LOW_VISIBILITY_CHECKS for f in inp.findings),
                 profile=self.policy_profile,
                 critical_floor=self.config.ai.critical_floor,
                 divergence_threshold=self.config.ai.divergence_threshold,
             )
         )
+        return _with_scope_note(result)
 
     # ------------------------------------------------------------------ #
     def _fallback(
@@ -451,6 +462,23 @@ class ScoringService:
             summary=summary,
             flags=(f"attempted_provider:{provider.kind}",),
         )
+
+
+#: Mandatory note for a final score below 20 (AIS §5.3): static analysis
+#: cannot prove a file harmless.
+SCOPE_NOTE: Final = "Within static analysis scope"
+
+
+def _with_scope_note(result: ScoringResult) -> ScoringResult:
+    """Ensure an AI answer carries :data:`SCOPE_NOTE` when the *final* score is below 20."""
+    ai = result.ai
+    if result.final_score >= 20 or ai.status is not AIStatus.OK:
+        return result
+    if any(SCOPE_NOTE.lower() in lim.lower() for lim in ai.limitations):
+        return result
+    limitations = (SCOPE_NOTE, *ai.limitations[:4])  # keep the model's first four notes
+    flags = tuple(sorted({*ai.flags, "scope_note_added"}))
+    return replace(result, ai=replace(ai, limitations=limitations, flags=flags))
 
 
 def _default_home_dirs() -> tuple[str, ...]:

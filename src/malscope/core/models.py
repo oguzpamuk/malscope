@@ -638,7 +638,9 @@ class AIScoreResult:
 class PolicyAction:
     """A guardrail applied by the final-score policy (AIS 4.4)."""
 
-    code: str  # floor_clamp | injection_no_downgrade | score_divergence | incomplete_no_benign
+    #: floor_clamp | injection_no_downgrade | score_divergence | incomplete_no_benign |
+    #: limited_visibility_no_benign | ...
+    code: str
     before: int | None
     after: int | None
     reason: str

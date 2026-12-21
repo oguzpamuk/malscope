@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -47,6 +48,8 @@ SUMMARY_SCHEMA_ID: Final = "malscope.finding_summary/1"
 MAX_EVIDENCE_ITEMS_SENT: Final = 3
 MAX_TREE_NODES: Final = 50
 _SHRINK_LEVELS: Final = (None, 128, "one", "kind")
+#: A finding reference the pipeline wrote (sent as trusted ``ref``).
+_REF_RE: Final = re.compile(r"F-\d{4,6}")
 
 
 def canonical_json(obj: Any) -> str:
@@ -74,6 +77,15 @@ class SummaryResult:
     leaks: tuple[str, ...] = ()
     over_budget: bool = False
     flags: tuple[str, ...] = field(default=())
+
+
+def _drop_unsent_refs(entry: dict[str, Any], sent: set[str]) -> dict[str, Any]:
+    """Keep a ``finding_ref`` id only when that finding is in the payload."""
+    evidence = entry.get("evidence") or []
+    if not any(e.get("ref") and e["ref"] not in sent for e in evidence):
+        return entry
+    fixed = [{"kind": e["kind"]} if e.get("ref") and e["ref"] not in sent else e for e in evidence]
+    return {**entry, "evidence": fixed}
 
 
 def _trim(value: str, limit: int) -> tuple[str, bool]:
@@ -124,6 +136,9 @@ class FindingSummaryBuilder:
             value, cut = _trim(self._r(ev.value), budget)
             budget -= len(value)
             truncated = truncated or cut or ev.truncated
+            if ev.form is EvidenceForm.FINDING_REF and _REF_RE.fullmatch(ev.value):
+                out.append({"kind": ev.form.value, "ref": ev.value})  # pipeline-authored id
+                continue
             out.append({"kind": ev.form.value, "untrusted": value})
         return out, truncated
 
@@ -254,6 +269,8 @@ class FindingSummaryBuilder:
     ) -> SummaryResult:
         """Build and measure the payload. Never raises for size problems."""
         counted = [f for f in inp.findings if f.counts]
+        # check hits that did not become a counted finding (merged or suppressed)
+        suppressed = max(0, inp.check_stats.hit - len(counted))
         inj_ids = frozenset(injection.finding_ids)
         mandatory_ids = (
             {f.id for f in counted if f.severity is Severity.CRITICAL}
@@ -290,10 +307,14 @@ class FindingSummaryBuilder:
             kept = {f.id for f, _ in entries_o}
             omitted = [f for f in counted if f.id not in kept and f.id not in mandatory_ids]
             doc = dict(base)
-            doc["findings"] = entries_m + [e for _, e in entries_o]
+            findings = entries_m + [e for _, e in entries_o]
+            sent = {e["id"] for e in findings}
+            doc["findings"] = [_drop_unsent_refs(e, sent) for e in findings]
             doc["omitted"] = {
                 "count": len(omitted),
                 "by_severity": dict(sorted(Counter(f.severity.value for f in omitted).items())),
+                # merged into / suppressed by other findings: counted in check_stats.hit
+                "suppressed": suppressed,
             }
             return doc, canonical_json(doc)
 
@@ -467,6 +488,7 @@ FINDING_SUMMARY_SCHEMA: Final[dict[str, Any]] = {
                             "properties": {
                                 "kind": {"type": "string"},
                                 "untrusted": {"type": "string"},
+                                "ref": {"type": "string"},
                             },
                         },
                     },
@@ -478,10 +500,11 @@ FINDING_SUMMARY_SCHEMA: Final[dict[str, Any]] = {
         "omitted": {
             "type": "object",
             "additionalProperties": False,
-            "required": ["count", "by_severity"],
+            "required": ["count", "by_severity", "suppressed"],
             "properties": {
                 "count": {"type": "integer"},
                 "by_severity": {"type": "object"},
+                "suppressed": {"type": "integer"},
             },
         },
         "injection_markers": {
