@@ -312,3 +312,26 @@ def test_take_intel_keys_removes_variables():
     assert list(keys) == ["MALSCOPE_VT_API_KEY"] and keys["MALSCOPE_VT_API_KEY"].reveal() == "vt"
     assert env == {"PATH": "/bin"}
     assert "vt" not in repr(keys)
+
+
+def _with_sha(rep, i):
+    root = rep.artifacts[0]
+    root = replace(root, hashes=replace(root.hashes, sha256=f"{i + 1:064x}"))
+    return replace(rep, artifacts=(root, *rep.artifacts[1:]))
+
+
+def test_rate_limit_and_breaker_span_every_report_of_a_run():
+    keys = {"MALSCOPE_VT_API_KEY": ALL_KEYS["MALSCOPE_VT_API_KEY"]}
+    clock = FakeClock()
+    t = FakeTransport(clock=clock)
+    svc = _service(t, clock, keys=keys, vt_requests_per_minute=4)
+    for i in range(6):  # six files of a directory scan, one hash lookup each
+        svc.run(_with_sha(report([finding("F-0001", "SCR-005", severity=Severity.CRITICAL)]), i))
+    assert len(t.calls) == 6 and len(clock.slept) == 1  # the 5th call waited
+
+    t2 = FakeTransport({"virustotal": (429, b"")})
+    svc2 = _service(t2, keys=keys)
+    for i in range(3):
+        svc2.run(_with_sha(report([]), i))
+    assert len(t2.calls) == 1
+    assert svc2.provider_problems() == {"VirusTotal": "rate limit or quota exceeded"}

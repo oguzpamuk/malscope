@@ -293,6 +293,12 @@ def _with_intel(run: ScanRun, intel: IntelService, *, offline: bool, disabled: b
         except Exception as exc:  # defensive: a lookup bug must not lose the report
             log.error("threat intel failed: %s", type(exc).__name__)
             out.append(report)
+    for provider, problem in intel.provider_problems().items():
+        print(
+            f"malscope: warning: threat intel: {provider}: {problem}; "
+            "its remaining lookups were skipped",
+            file=sys.stderr,
+        )
     return replace(run, reports=tuple(out))
 
 

@@ -13,7 +13,8 @@ nothing important to look up -> ``no_candidates``.
 Lookups respect a per-report wall-clock budget, the VirusTotal requests per
 minute setting and a per-provider circuit breaker: after a rejected key, a
 quota error or a transport failure the provider is skipped for the rest of
-the run. Every looked-up indicator is reported, including those no provider
+the run. Rate-limit window and breaker are kept on the service, so they span
+every report of a directory scan. Every looked-up indicator is reported, including those no provider
 knows (``not_found``).
 """
 
@@ -130,6 +131,9 @@ class IntelService:
         self._sleep = sleep
         self._progress = progress
         self._thresholds = Thresholds(vt_malicious_min=config.vt_malicious_min)
+        #: Provider state (rate-limit window, circuit breaker) shared by every
+        #: report of one run, so a directory scan respects the quota as a whole.
+        self._states: dict[str, _ProviderState] = {}
 
     # ------------------------------------------------------------------ gates
     def active_providers(self) -> list[Provider]:
@@ -178,14 +182,7 @@ class IntelService:
                 providers=names,
                 not_selected=not_selected,
             )
-        states = [
-            _ProviderState(
-                p,
-                self._keys[p.env],
-                cfg.vt_requests_per_minute if p.name == "virustotal" else None,
-            )
-            for p in active
-        ]
+        states = [self._state(p) for p in active]
         self._announce(candidates, states)
         deadline = t0 + cfg.max_total_s
         indicators: list[IntelIndicator] = []
@@ -215,7 +212,19 @@ class IntelService:
             duration_ms=int((self._clock() - t0) * 1000),
         )
 
+    def provider_problems(self) -> dict[str, str]:
+        """``{provider title: reason}`` for providers disabled during this run."""
+        return {st.provider.title: st.broken for st in self._states.values() if st.broken}
+
     # ------------------------------------------------------------------ helpers
+    def _state(self, prov: Provider) -> _ProviderState:
+        state = self._states.get(prov.name)
+        if state is None:
+            per_minute = self.config.vt_requests_per_minute if prov.name == "virustotal" else None
+            state = _ProviderState(prov, self._keys[prov.env], per_minute)
+            self._states[prov.name] = state
+        return state
+
     def _announce(self, candidates: Sequence[Candidate], states: Sequence[_ProviderState]) -> None:
         if self._progress is None:
             return

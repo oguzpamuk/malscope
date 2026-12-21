@@ -210,9 +210,7 @@ malscope/
 ├── requirements/                          # hashed lock files (SEC §4.1)
 │   ├── core.lock  dev.lock  full.lock
 ├── .pre-commit-config.yaml                # black, ruff, gitleaks, seclint
-├── .github/workflows/
-│   ├── ci.yml                             # 3.11/3.12/3.13 × {minimal, full} matrix
-│   └── nightly.yml                        # fuzzing (long), live AI tests, pip-audit
+├── .github/                               # issue and PR templates (no hosted CI; checks run locally)
 ├── docs/
 │   ├── design/01_PRD.md … 05_ARCHITECTURE.md ●
 │   ├── adr/ADR-0001-check-id.md …         # a short ADR for each decision in §1
@@ -1660,7 +1658,7 @@ To reduce dependencies between packages:
 
 | Field | Content |
 |---|---|
-| **Owned files** | `core/*` ●, `config/schema.py` ●, `config/loader.py`, `config/defaults.toml`, `safety/limits.py` ●, `safety/text.py` ●, `safety/regexes.py`, `worker/protocol.py` ●, `worker/process.py`, `worker/netguard.py`, `worker/supervisor.py`, `pipeline/*` (`stats.py` ●), `logs.py`, `testing.py` ●, `analyzers/base.py` ●, `extractors/base.py` ●, `scoring/api.py` ●, `scoring/providers/base.py` ●, `reporting/base.py` ●, `tools/new_check.py`, `tools/catalog_sync.py`, `tools/seclint.py`, `tools/gen_schema.py`, `pyproject.toml` ●, CI workflows, `docs/dev/writing-a-check.md`, `docs/adr/*` |
+| **Owned files** | `core/*` ●, `config/schema.py` ●, `config/loader.py`, `config/defaults.toml`, `safety/limits.py` ●, `safety/text.py` ●, `safety/regexes.py`, `worker/protocol.py` ●, `worker/process.py`, `worker/netguard.py`, `worker/supervisor.py`, `pipeline/*` (`stats.py` ●), `logs.py`, `testing.py` ●, `analyzers/base.py` ●, `extractors/base.py` ●, `scoring/api.py` ●, `scoring/providers/base.py` ●, `reporting/base.py` ●, `tools/new_check.py`, `tools/catalog_sync.py`, `tools/seclint.py`, `tools/gen_schema.py`, `pyproject.toml` ●, `docs/dev/writing-a-check.md`, `docs/adr/*` |
 | **Interfaces provided** | `@check`, `CheckSpec`/`CheckMeta`/`CheckOutcome`, `CheckContext`/`CorrelationContext`, all `core.models` and `core.parsed` types, `ModelKey`, `ByteView`, `Budget`/`Limits`, `PatternSource` (`safety.regexes.PatternRegistry`: `register(id, pattern, *, flags, max_match)`, `search_text`, `keywords`), the `ANALYZERS`/`EXTRACTORS`/`REPORTERS` registries, `Scorer`/`ScoringInput`, `serde`, `make_check_context` |
 | **Interfaces consumed** | WP-2: `ANALYZERS`, `EXTRACTORS`, the `TypeDetector` implementation (`analyzers.typedetect.detect`). WP-5: the `Scorer` implementation, reporters. |
 | **Definition of done** | (1) Contract files are clean under `mypy --strict` and ruff (**M1: met in this delivery**). (2) `malscope scan` analyses a fixture in the worker; produces an end-to-end `Report` with a stub analyzer and the 10 Phase-0 checks (M2). (3) Every row of the engine status table is tested. (4) AC-05, 06, 08, 11, 16, 19, 24 green. (5) Resume: the poisoned-artifact scenario via a test hook is green and the invariant holds. (6) ST-29, 35, 41, 50, 53, 56, 57, 68 green. (7) Core coverage ≥ 95%. (8) `docs/dev/writing-a-check.md` and `tools/new_check.py` ready. |

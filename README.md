@@ -5,7 +5,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Checks](https://img.shields.io/badge/checks-196-orange)
 ![Dependencies](https://img.shields.io/badge/core%20deps-stdlib%20only-brightgreen)
-![Tests](https://img.shields.io/badge/tests-1%2C946%20passing-success)
+![Tests](https://img.shields.io/badge/tests-1%2C954%20passing-success)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey)
 ![License](https://img.shields.io/badge/license-Apache%202.0-blue)
 
@@ -90,7 +90,7 @@ Every stage is **fail-soft and visible**: a missing optional package, a parser t
 
 | What | How malscope handles it |
 |---|---|
-| Executing the sample | **Never.** No `eval`, `pickle`, `subprocess`, `extractall` — enforced by `tools/seclint.py` in CI |
+| Executing the sample | **Never.** No `eval`, `pickle`, `subprocess`, `extractall` — enforced by `tools/seclint.py` (run it before every commit) |
 | Nested content | Extracted **in memory**, analysed recursively, shown as an artifact tree (`ISO → LNK → cmdline`) |
 | Parser crashes / DoS | Spawned worker, per-artifact watchdog, hard kill, memory limits; exhaustion becomes a counted finding |
 | AI privacy | Only a ≤ 32 KB **masked summary** of findings is sent (PII, secrets, internal IPs redacted, IOCs defanged) |
@@ -377,7 +377,7 @@ Still, you are handling malware: run malscope as an unprivileged user, keep samp
 ## 🧪 Quality gates
 
 ```bash
-python -m pytest -q                       # 1,946 tests: unit, integration, security, QA, calibration, ReDoS
+python -m pytest -q                       # 1,954 tests: unit, integration, security, QA, calibration, ReDoS
 ruff check src tests tools && black --check src tests tools
 mypy --strict src/malscope
 python tools/seclint.py src               # forbidden-API scan (eval, pickle, subprocess, extractall …)
@@ -394,7 +394,7 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 .
 ├── README.md · CHANGELOG.md · CONTRIBUTING.md · SECURITY.md · LICENSE · NOTICE
 ├── pyproject.toml                  # stdlib-only core; extras: pe, office, dotnet, lnk, yara, ai, xml, full, dev
-├── .github/                        # CI (lint · mypy · seclint · tests on 3.11–3.13), issue & PR templates
+├── .github/                        # issue & PR templates
 ├── src/malscope/
 │   ├── cli/                        # scan · checks · config · version
 │   ├── pipeline/                   # intake, walker, engine, aggregate, correlate, orchestrator
@@ -409,7 +409,7 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 │   ├── safety/                     # bounded I/O, safe names/fs/XML, text sanitising, defang
 │   ├── config/                     # defaults.toml + loader
 │   └── core/                       # models, check registry, contracts
-├── tests/                          # 1,946 tests; fixtures/builders generate harmless samples
+├── tests/                          # 1,954 tests; fixtures/builders generate harmless samples
 ├── tools/                          # seclint · catalog_sync · new_check · gen_config_doc
 └── docs/
     ├── user/                       # install, quick start, CLI reference, reading reports, AI & privacy

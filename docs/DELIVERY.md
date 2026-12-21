@@ -60,4 +60,4 @@ Scores are computed with example weights (`weights.toml` det-v1.1.0, `calibrated
 - Structural clean-up (code review CR-02/04/05/06): moving the 224 inline regexes into the single `PatternRegistry`, merging the two check helper libraries, moving small header-reading/decoding jobs from checks into analyzers.
 - XLM formula extraction from BIFF; extracting embedded/polyglot PEs as children (ANL-12); 7z/RAR content analysis.
 - Score calibration against a real, labelled corpus; validation of AI scoring with the live Anthropic API (no API key was available in this environment; tested end to end with the mock provider).
-- Coverage measurement and hypothesis-based fuzzing. (The CI matrix for Python 3.11/3.12/3.13 is now in `.github/workflows/ci.yml`.)
+- Coverage measurement and hypothesis-based fuzzing. (There is no hosted CI; run the checks in CONTRIBUTING.md locally on Python 3.11/3.12/3.13.)

@@ -159,6 +159,14 @@ def test_str001_binary_data_needs_plausible_domains() -> None:
     assert len(values(run(s001.str_network_iocs, body, FileType.TEXT))) == 5
 
 
+def test_str001_script_member_access_is_not_a_domain() -> None:
+    body = "a.download = name; x.app('y'); s.run (1); real.host.ru == 1; see evil-host.ru."
+    assert values(run(s001.str_network_iocs, body, FileType.HTML)) == [
+        "real.host.ru",
+        "evil-host.ru",
+    ]
+
+
 def test_str001_configured_allowlist() -> None:
     settings = ScanSettings(ioc_allowlist=("corp.example",))
     assert (

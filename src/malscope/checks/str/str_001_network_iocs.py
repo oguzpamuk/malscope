@@ -8,7 +8,9 @@ re-fanged and lower-cased; allow-listed hosts (XML namespaces, PKI/OCSP/CRL,
 ``ScanSettings.ioc_allowlist``), RFC1918/loopback/link-local IPs and domains
 already contained in a URL are dropped. In parsed code (scripts, VBA,
 inline/PDF JavaScript) a bare domain must sit in a quoted literal, so member
-access such as ``sh.run`` is not a domain (ANL-19). In binary data (any type outside
+access such as ``sh.run`` is not a domain (ANL-19); in any type a bare
+domain followed by ``=`` or ``(`` (``a.download = name`` in inline HTML
+script) is a member access. In binary data (any type outside
 :data:`TEXTUAL_TYPES`) a bare domain needs 8+ characters and a non-numeric
 second-level label of 3+ characters (well-known short hosts such as ``t.me``
 exempt). Evidence ``pattern_id`` is
@@ -25,6 +27,7 @@ FP: not applicable (info).
 
 from __future__ import annotations
 
+import re
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -54,6 +57,8 @@ TEXTUAL_TYPES: Final = (
     | GROUPS["winshortcut"]
     | {FileType.TEXT, FileType.EML, FileType.RTF, FileType.VBA_SOURCE}
 )
+#: A bare "domain" followed by an assignment or a call is a script member access.
+_MEMBER_USE: Final = re.compile(r"[ \t]{0,4}(?:=(?!=)|\()")
 #: Short hosts kept in binaries despite :func:`binary_domain_ok`.
 SHORT_KNOWN_HOSTS: Final = frozenset(
     {"t.me", "t.co", "x.com", "g.co", "bit.ly", "goo.gl", "is.gd", "v.gd", "cutt.ly", "rb.gy"}
@@ -154,6 +159,8 @@ class _Filters:
             return None
         if self.ctx.real_type in CODE_TYPES and not in_string_literal(self.text, pos):
             return None  # ``sh.run`` / ``obj.app`` member access, not a host (ANL-19)
+        if _MEMBER_USE.match(self.text, pos + len(raw)):
+            return None  # ``a.download = name`` / ``x.app(...)`` in inline script, not a host
         # Binary data: printable islands such as ``3.nb`` in glyph bytes are not hosts.
         if self.ctx.real_type not in TEXTUAL_TYPES and not binary_domain_ok(dom):
             return None

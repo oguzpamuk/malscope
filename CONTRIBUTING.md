@@ -11,7 +11,7 @@ Issues and pull requests are welcome. The most valuable contributions are **new 
 ## Ground rules
 
 1. **No live malware in the repository, issues or PRs.** Test samples are generated in code by `tests/fixtures/builders` and are inert: marker strings or EICAR instead of payloads, `.invalid` domains, RFC 5737 documentation IPs.
-2. **Never execute the sample.** No `eval`/`exec`, `pickle`/`marshal`, `subprocess`, `os.system`, `yaml.load`, `extractall`. `python tools/seclint.py src` enforces this in CI.
+2. **Never execute the sample.** No `eval`/`exec`, `pickle`/`marshal`, `subprocess`, `os.system`, `yaml.load`, `extractall`. `python tools/seclint.py src` enforces this; run it before every commit.
 3. **Checks don't parse.** A check reads the parsed model from its context (`ctx.model(...)`); parsing belongs in `src/malscope/analyzers`, extraction in `src/malscope/extractors`, always through the bounded helpers in `src/malscope/safety`.
 4. **Explainable findings.** Every check module docstring states its catalog ID, what it detects, why it matters, its severity rationale and false-positive notes; the evidence it emits says *which field, offset and value* triggered it.
 5. **One observation, one finding.** If a container and its member see the same bytes, the member owns the finding (see the aggregate step in `src/malscope/pipeline/aggregate.py`).
