@@ -21,7 +21,8 @@ When the AI is not used, the final score is the deterministic score and the exit
 
 ### API key
 
-- The key is read **only from an environment variable**: `MALSCOPE_AI_API_KEY`.
+- Save the key with `malscope auth login` (hidden prompt; stored in the OS keychain when `keyring` is installed, otherwise in `~/.config/malscope/credentials.json` with mode `0600`), or set the `MALSCOPE_AI_API_KEY` environment variable, which takes precedence. Lookup order: environment variable → keychain → credentials file. `malscope auth status` shows the source with the value masked.
+- The key is never accepted as a command-line argument and never read from the configuration file.
 - `ANTHROPIC_API_KEY` is used only if the configuration sets `ai.allow_anthropic_env_key = true` (a key that happens to be in the environment for another purpose is not consent to send data).
 - Writing a field such as `api_key`, `token` or `secret` into the configuration file is a load error (exit 2).
 - After the key is read it is removed from the environment; worker processes that handle the sample cannot see it. The key is never written to logs, reports or the debug payload file.
@@ -70,7 +71,7 @@ Only a **masked, budgeted summary of the findings** (at most 32 KB):
 | Phone, card number (Luhn) | `+90 532 ...` | `<PHONE>`, `<CARD>` |
 | Turkish national ID (TCKN: 11 digits + checksum), IBAN (TR and other countries, mod-97) | `10000000146`, `TR33 0006 ...` | `<TCKN>`, `<IBAN>` |
 | Secrets: `*password*`, `*passwd*`, `*pwd*`, `*secret*`, `*token*`, `*api_key*`, `*access_key*` including prefixed keys (`db_password`, `client_secret`, `aws_secret_access_key` ...), `Authorization:`, AWS keys, JWTs, `sk-ant-...` | `db_password=Hunter2` | `db_password=<SECRET:len=7>` |
-| PEM private key blocks | `-----BEGIN RSA PRIVATE KEY-----...` | `<PRIVATE_KEY>` |
+| PEM private key blocks | `-----BEGIN RSA PRIVATE KEY-----...` | `<PRIVATE_KEY>` | <!-- secret-scan: allow -->
 | URL query string and fragment | `https://x.example/a.php?token=..` | `hxxps://x[.]example/a.php` |
 | IOCs | `evil.example` | `evil[.]example` |
 
@@ -113,7 +114,7 @@ The first matching row applies:
 
 ### API keys
 
-Keys are read **only from environment variables** and removed from the environment right after: `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` (one abuse.ch key covers MalwareBazaar, URLhaus and ThreatFox) and `MALSCOPE_ABUSEIPDB_API_KEY`. A provider without a key is skipped. Keys in the configuration file are a load error, as for the AI key; they never reach a worker process, a log or a report.
+Save the keys with `malscope auth login --provider virustotal|abusech|abuseipdb`, or set the environment variables, which take precedence: `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` (one abuse.ch key covers MalwareBazaar, URLhaus and ThreatFox) and `MALSCOPE_ABUSEIPDB_API_KEY`. Keys are removed from the environment right after they are read, and the keychain/credentials file is read only when the lookups will run. A provider without a key is skipped. Keys in the configuration file are a load error, as for the AI key; they never reach a worker process, a log or a report.
 
 ### What is looked up?
 

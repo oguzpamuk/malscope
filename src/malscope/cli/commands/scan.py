@@ -24,7 +24,13 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Final
 
-from malscope.config.schema import AI_KEY_ENV, ANTHROPIC_KEY_ENV, MalscopeConfig, resolve_api_key
+from malscope.config.schema import (
+    AI_KEY_ENV,
+    ANTHROPIC_KEY_ENV,
+    TLP_NO_HASHES,
+    MalscopeConfig,
+    resolve_api_key,
+)
 from malscope.core.enums import ExitCode, Severity
 from malscope.core.errors import ConfigError
 from malscope.core.models import Report
@@ -144,9 +150,14 @@ def build_overrides(args: argparse.Namespace) -> dict[str, Any]:
     return doc
 
 
-def _take_api_key(config: MalscopeConfig) -> SecretValue | None:
-    """Resolve the key (ADR-04) and delete both variables from ``os.environ`` (SEC-72)."""
-    raw, source = resolve_api_key(config.ai)
+def _take_api_key(config: MalscopeConfig, *, use_store: bool = False) -> SecretValue | None:
+    """Resolve the key (ADR-04) and delete both variables from ``os.environ`` (SEC-72).
+
+    ``use_store`` also consults ``malscope auth login`` storage; the CLI sets it
+    only when the AI stage can run, so ``--offline``/``--no-ai`` never touch
+    the credential store.
+    """
+    raw, source = resolve_api_key(config.ai, use_store=use_store)
     for name in (AI_KEY_ENV, ANTHROPIC_KEY_ENV):
         os.environ.pop(name, None)
     return SecretValue(raw, source) if raw else None
@@ -320,12 +331,19 @@ def run_scan(args: argparse.Namespace) -> int:  # noqa: C901 - linear CLI flow
     for w in loaded.warnings:
         log.warning("config: %s", for_log(w, 300))
     config = loaded.config
-    key = _take_api_key(config)
+    offline = args.offline or loaded.offline
+    ai_may_run = config.ai.enabled and not offline and not args.no_ai
+    key = _take_api_key(config, use_store=ai_may_run)
     if key is not None and redactor is not None:
         for variant in key.variants():
             redactor.add_secret(variant)
-    offline = args.offline or loaded.offline
-    intel_keys = take_intel_keys()
+    intel_may_run = (
+        config.intel.enabled
+        and not offline
+        and not args.no_intel
+        and (config.report.tlp or "") not in TLP_NO_HASHES
+    )
+    intel_keys = take_intel_keys(use_store=intel_may_run)
     if redactor is not None:
         for secret in intel_keys.values():
             for variant in secret.variants():

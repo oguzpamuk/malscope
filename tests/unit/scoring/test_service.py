@@ -206,7 +206,7 @@ def test_debug_payload_file_is_private(tmp_path):
 
 
 def test_api_key_never_in_payload_or_result():
-    canary = "sk-ant-TEST-CANARY-123456789"
+    canary = "sk-ant-TEST-CANARY-123456789"  # secret-scan: allow (test canary)
     f = finding("F-0001", evidence=[f"key={canary}"])
     prov = MockProvider([mock_answer(40)])
     svc = ScoringService(MalscopeConfig(), api_key=SecretValue(canary), provider=prov)

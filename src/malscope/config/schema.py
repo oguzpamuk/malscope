@@ -171,15 +171,20 @@ def assert_no_secrets(doc: Mapping[str, Any], path: str = "") -> None:
 
 
 def resolve_api_key(
-    ai: AIConfig, environ: Mapping[str, str] | None = None
+    ai: AIConfig, environ: Mapping[str, str] | None = None, *, use_store: bool = False
 ) -> tuple[str | None, str]:
     """Pick the API key according to ADR-04.
 
+    Order: ``MALSCOPE_AI_API_KEY``, ``ANTHROPIC_API_KEY`` (when allowed), then,
+    with ``use_store``, the key saved by ``malscope auth login`` (OS credential
+    store or private file, :mod:`malscope.credentials`).
+
     Returns:
         ``(key_or_None, source)`` where source is ``MALSCOPE_AI_API_KEY``,
-        ``ANTHROPIC_API_KEY`` or ``no_api_key``. The caller wraps the key in a
-        secret holder, deletes both variables from ``os.environ`` before
-        spawning workers (SEC-72) and never logs it.
+        ``ANTHROPIC_API_KEY``, ``keychain``, ``credentials_file`` or
+        ``no_api_key``. The caller wraps the key in a secret holder, deletes
+        both variables from ``os.environ`` before spawning workers (SEC-72)
+        and never logs it.
     """
     env = os.environ if environ is None else environ
     key = env.get(AI_KEY_ENV)
@@ -189,4 +194,10 @@ def resolve_api_key(
         key = env.get(ANTHROPIC_KEY_ENV)
         if key:
             return key, ANTHROPIC_KEY_ENV
+    if use_store:
+        from malscope import credentials
+
+        stored, source = credentials.lookup("ai", environ={})
+        if stored:
+            return stored, "keychain" if source == "keychain" else "credentials_file"
     return None, "no_api_key"

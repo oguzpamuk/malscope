@@ -187,6 +187,18 @@ def build_parser() -> argparse.ArgumentParser:
     show = csub.add_parser("show", help="details of one check")
     show.add_argument("check", metavar="CHECK_ID_OR_SLUG")
     show.add_argument("--format", choices=("text", "json"), default="text")
+    auth = sub.add_parser(
+        "auth", help="store, show or remove API keys (hidden input, OS credential store)"
+    )
+    asub = auth.add_subparsers(dest="auth_command", metavar="SUBCOMMAND")
+    providers = ("ai", "virustotal", "abusech", "abuseipdb")
+    for name, text in (
+        ("login", "ask for a key with hidden input and store it securely"),
+        ("logout", "delete a stored key"),
+    ):
+        ap = asub.add_parser(name, help=text)
+        ap.add_argument("--provider", choices=providers, default="ai", help="default: ai")
+    asub.add_parser("status", help="where each key comes from (masked)")
     sub.add_parser("version", help="tool, catalog and optional dependency status")
     cfg = sub.add_parser("config", help="show the effective configuration")
     cfg_sub = cfg.add_subparsers(dest="config_command", metavar="SUBCOMMAND")
@@ -213,6 +225,10 @@ def dispatch(args: argparse.Namespace) -> int:
         from malscope.cli.commands.config import run_config
 
         return run_config(args)
+    if args.command == "auth":
+        from malscope.cli.commands.auth import run_auth
+
+        return run_auth(args)
     if args.command == "version":
         from malscope.cli.commands.version import run_version
 

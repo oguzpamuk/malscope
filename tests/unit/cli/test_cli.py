@@ -16,7 +16,7 @@ from malscope.cli.commands.scan import ScanRun, exit_code, parse_size
 from malscope.core.enums import ExitCode, Severity
 from malscope.core.errors import ConfigError
 
-CANARY = "sk-ant-TEST-CANARY-0123456789abcdef"
+CANARY = "sk-ant-TEST-CANARY-0123456789abcdef"  # secret-scan: allow (test canary)
 
 
 class FakeOrchestrator:

@@ -39,10 +39,12 @@ dotnet = ["dnfile>=0.15"]
 lnk = ["LnkParse3>=1.5"]
 yara = ["yara-python>=4.5"]
 ai = ["anthropic>=0.70"]
+# OS credential store for `malscope auth login` (Keychain / Credential Manager / Secret Service).
+keyring = ["keyring>=24"]
 # Not in the ADR-10 list but supported by analyzers when present.
 xml = ["defusedxml>=0.7.1"]
 full = [
-  "malscope[pe,office,dotnet,lnk,yara,ai,xml]",
+  "malscope[pe,office,dotnet,lnk,yara,ai,xml,keyring]",
 ]
 dev = [
   "pytest>=8.3",
@@ -163,7 +165,7 @@ warn_unreachable = true
 disallow_any_explicit = false
 
 [[tool.mypy.overrides]]
-module = ["pefile", "olefile", "oletools.*", "dnfile", "LnkParse3", "yara", "anthropic", "defusedxml.*"]
+module = ["pefile", "olefile", "oletools.*", "dnfile", "LnkParse3", "yara", "anthropic", "defusedxml.*", "keyring", "keyring.*"]
 ignore_missing_imports = true
 
 # --------------------------------------------------------------------------- #

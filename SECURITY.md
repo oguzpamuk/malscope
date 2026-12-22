@@ -34,7 +34,8 @@ malscope **never executes samples**: it only reads bytes, parses them in an isol
 
 - run it as an unprivileged user (not root), ideally on an analysis VM for targeted/unknown samples;
 - keep samples in password-protected archives (`infected`) and out of folders that your OS previews or indexes;
-- use `--tlp red` or `--no-ai` for sensitive cases — no data then leaves the machine.
+- use `--tlp red` or `--no-ai` for sensitive cases — no data then leaves the machine;
+- store API keys with `malscope auth login` (OS keychain, or a `0600` file) or environment variables — never in the config file, a script or the repository. `scripts/install-hooks.sh` enables a git hook that blocks commits and pushes containing keys, credentials files or executables. If a key leaks, revoke it at the provider.
 
 The threat model and the controls behind these guarantees are in [`docs/design/04_SECURITY.md`](docs/design/04_SECURITY.md); the latest review is in [`docs/review/SECURITY_FIX_REPORT.md`](docs/review/SECURITY_FIX_REPORT.md).
 

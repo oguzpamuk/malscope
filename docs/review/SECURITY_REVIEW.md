@@ -267,7 +267,7 @@ The bugs that make SECBUG-02 possible. All are bounded in time or memory by the 
 - **Impact**: when these values are extracted from the sample as evidence (e.g. by NET-006, SCR-015, the STR-* credential checks), they go to the LLM provider unmasked. This is a personal-data (KVKK) and secret leak.
 - **PoC (`Redactor().redact`)**: all of the following come out **unchanged** and `leak_check` returns empty:
   - `db_password: Hunter2Secret`, `client_secret=abc123xyz789`, `aws_secret_access_key = wJalr…`, `AWS_SECRET_ACCESS_KEY=…`
-  - `-----BEGIN RSA PRIVATE KEY-----MIIE…`
+  - `-----BEGIN RSA PRIVATE KEY-----MIIE…` <!-- secret-scan: allow -->
   - `D:\Profiles\jane.doe\x`, `\\CORP-FS01\share`
   - `TCKN 10000000146`, `IBAN TR33…`
   - `srv_10.1.2.3`, `0x0a010203`, `http://167838211/`, `/root/.ssh/id_rsa`

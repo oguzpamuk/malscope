@@ -22,8 +22,11 @@ Issues and pull requests are welcome. The most valuable contributions are **new 
 git clone https://github.com/oguzpamuk/malscope.git
 cd malscope
 python3 -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"          # add ,full for the optional parsers / YARA / Anthropic SDK
+pip install -e ".[dev]"          # add ,full for the optional parsers / YARA / Anthropic SDK / keyring
+scripts/install-hooks.sh         # secret check on every commit (staged lines) and push (all files)
 ```
+
+**Never commit secrets or samples.** Keep API keys in `malscope auth login` or environment variables, never in files of the repository. Run `scripts/check-secrets.sh --status` before `git add`. Tests that need a fake key mark the line with `secret-scan: allow` (or build the value at run time); a key that was ever pushed must be revoked, not just deleted.
 
 ## Before you open a PR
 
@@ -33,6 +36,7 @@ ruff check src tests tools && black --check src tests tools
 mypy --strict src/malscope
 python tools/seclint.py src                      # forbidden-API scan
 python tools/catalog_sync.py                     # registered checks == catalog
+scripts/check-secrets.sh --all                   # no keys, credentials or samples in tracked files
 ```
 
 ## Adding a check (short version)

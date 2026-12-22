@@ -14,10 +14,18 @@ malscope-reports/
 tests/fixtures/generated/*
 !tests/fixtures/generated/.gitignore
 
-# Never commit samples or secrets
+# Never commit samples or secrets (scripts/check-secrets.sh also blocks them)
 samples/
 malware/
 *.infected.zip
 .env
+.env.*
+.netrc
+credentials.json
+intel-cache.json
+*.pem
 *.key
+*.p12
+*.pfx
 config.local.toml
+

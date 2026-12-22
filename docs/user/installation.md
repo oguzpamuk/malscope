@@ -32,6 +32,7 @@ Optional package groups:
 | `yara` | `yara-python` | `GEN-020` (YARA rules). Without it this check is `skipped: missing_dependency` |
 | `ai` | `anthropic` | Official SDK. **Not required**: without the SDK malscope calls the Anthropic API over HTTPS with the standard library |
 | `xml` | `defusedxml` | Hardened XML parsing (without it, XML containing a DTD is not parsed) |
+| `keyring` | `keyring` | `malscope auth login` stores API keys in the OS keychain. Without it they go to a `0600` file in the user config directory |
 
 Missing packages never silently reduce coverage: the affected checks are counted as `skipped` (sub-reason `missing_dependency`) in the report, and the missing package name is printed on the console.
 

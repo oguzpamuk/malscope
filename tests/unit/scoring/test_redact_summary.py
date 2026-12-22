@@ -43,7 +43,11 @@ ORG = RedactionConfig(org_keywords=("acmecorp",), internal_domains=("corp.acme.e
             "Authorization: bearer <SECRET:len=12>".replace("bearer", "Bearer"),
             "secret",
         ),
-        ("key AKIAABCDEFGHIJKLMNOP", "key <SECRET:len=20>", "secret"),
+        (
+            "key AKIAABCDEFGHIJKLMNOP",  # secret-scan: allow (test canary)
+            "key <SECRET:len=20>",
+            "secret",
+        ),
         ("jwt eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0.c2lnbmF0dXJl", "jwt <SECRET:len=46>", "secret"),
         (
             "get https://evil.example/a.php?token=XYZ#frag",

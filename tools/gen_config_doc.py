@@ -41,13 +41,14 @@ SECTIONS: Final[dict[str, str]] = {
     "The finding shows `severity_base` (catalog) and `severity` (override) in the report.",
     "scoring": "Deterministic score (03_AI_SCORING).",
     "scoring.check_points": 'Per-check points override: `"PE-010" = 20`.',
-    "ai": "AI-assisted score (ADR-04/05). The API key is **never** written here; it is read only "
-    "from the `MALSCOPE_AI_API_KEY` environment variable (a field such as `api_key` in the "
-    "config gives exit 2).",
+    "ai": "AI-assisted score (ADR-04/05). The API key is **never** written here; it comes from "
+    "`malscope auth login` or the `MALSCOPE_AI_API_KEY` environment variable (a field such as "
+    "`api_key` in the config gives exit 2).",
     "intel": "Passive threat-intelligence lookups of the important IOCs (file hashes, URLs, "
     "domains, IPs) at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. Nothing is "
-    "uploaded. API keys are read only from `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` "
-    "and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is skipped. `--offline`, "
+    "uploaded. API keys come from `malscope auth login --provider …` or `MALSCOPE_VT_API_KEY`, "
+    "`MALSCOPE_ABUSECH_API_KEY` and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is "
+    "skipped. `--offline`, "
     "`--no-intel`, `MALSCOPE_NO_INTEL=1` and TLP `amber+strict`/`red` disable the stage.",
     "redaction": "Masking of the summary sent to the AI (NFR-04).",
     "targeting": "Targeting keywords (GEN-023).",

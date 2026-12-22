@@ -280,7 +280,7 @@ def test_config_key_errors_are_not_defanged(tmp_path):
 
 def test_config_show_sources_and_secret_status(tmp_path, monkeypatch):
     cfg = write(tmp_path, "c.toml", b"[limits]\nmax_depth = 3\n")
-    secret = "sk-ant-QA-SECRET-XYZ-123"  # noqa: S105 - canary, not a credential
+    secret = "sk-ant-QA-SECRET-XYZ-123"  # noqa: S105 - canary, not a credential; secret-scan: allow
     monkeypatch.setenv("MALSCOPE_AI_API_KEY", secret)
     import contextlib
 

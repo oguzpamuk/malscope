@@ -42,7 +42,7 @@ malscope --help | --version
 |---|---|
 | `--no-intel` | No threat-intelligence lookups for this scan (same as `MALSCOPE_NO_INTEL=1`). The IOCs are still extracted and listed. |
 
-Lookups run only for providers whose key is set: `MALSCOPE_VT_API_KEY` (VirusTotal), `MALSCOPE_ABUSECH_API_KEY` (MalwareBazaar, URLhaus, ThreatFox), `MALSCOPE_ABUSEIPDB_API_KEY` (AbuseIPDB). See [AI configuration and privacy](ai-and-privacy.md#threat-intelligence-lookups) for what is looked up.
+Lookups run only for providers whose key is set (`malscope auth login --provider …`, or the environment variables `MALSCOPE_VT_API_KEY` (VirusTotal), `MALSCOPE_ABUSECH_API_KEY` (MalwareBazaar, URLhaus, ThreatFox), `MALSCOPE_ABUSEIPDB_API_KEY` (AbuseIPDB)). See [AI configuration and privacy](ai-and-privacy.md#threat-intelligence-lookups) for what is looked up.
 
 ### Limits and checks
 
@@ -90,6 +90,18 @@ The default `report.out_dir = "./malscope-reports"` is a **relative** path and i
 Prints the effective configuration (all layers merged) as TOML; the comment at the end of each line shows the source that set the value (`defaults`, user file, `--config FILE`, `env`). `--format json` gives the same information in machine-readable form (`config`, `value_sources`, `sources`, `secrets`).
 
 API keys are not part of the configuration; `MALSCOPE_AI_API_KEY`, `ANTHROPIC_API_KEY` and `MALSCOPE_REDACTION_KEY` are shown only as **set / unset**, and their values are never written (PRD AC-27). An invalid configuration gives exit 2.
+
+## `malscope auth`
+
+Stores the API keys for the AI score and the threat-intelligence lookups, so they need not live in your shell profile.
+
+| Command | What it does |
+|---|---|
+| `malscope auth login [--provider P]` | Asks for the key at a hidden prompt (interactive terminal only; the key is never an argument) and stores it in the OS keychain (`keyring` extra) or, without one, in `credentials.json` in the user config directory (`0600`) |
+| `malscope auth status` | For each provider: masked key (`…1a2b`) and its source (`env`, `keychain`, `file`, `not set`), plus the store in use |
+| `malscope auth logout [--provider P]` | Deletes the stored key from the keychain and the file |
+
+`P` is `ai` (default, Anthropic), `virustotal`, `abusech` (MalwareBazaar, URLhaus, ThreatFox) or `abuseipdb`. A scan takes each key from the environment variable first (`MALSCOPE_AI_API_KEY`, `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY`, `MALSCOPE_ABUSEIPDB_API_KEY`), then the keychain, then the file. Exit 2 when the key is not accepted or no terminal is available.
 
 ## Exit codes
 
@@ -214,7 +226,7 @@ Per-check points override: `"PE-010" = 20`.
 
 #### `[ai]`
 
-AI-assisted score (ADR-04/05). The API key is **never** written here; it is read only from the `MALSCOPE_AI_API_KEY` environment variable (a field such as `api_key` in the config gives exit 2).
+AI-assisted score (ADR-04/05). The API key is **never** written here; it comes from `malscope auth login` or the `MALSCOPE_AI_API_KEY` environment variable (a field such as `api_key` in the config gives exit 2).
 
 | Key | Default | Description |
 |---|---|---|
@@ -240,7 +252,7 @@ AI-assisted score (ADR-04/05). The API key is **never** written here; it is read
 
 #### `[intel]`
 
-Passive threat-intelligence lookups of the important IOCs (file hashes, URLs, domains, IPs) at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. Nothing is uploaded. API keys are read only from `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is skipped. `--offline`, `--no-intel`, `MALSCOPE_NO_INTEL=1` and TLP `amber+strict`/`red` disable the stage.
+Passive threat-intelligence lookups of the important IOCs (file hashes, URLs, domains, IPs) at VirusTotal, MalwareBazaar, URLhaus, ThreatFox and AbuseIPDB. Nothing is uploaded. API keys come from `malscope auth login --provider …` or `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY` and `MALSCOPE_ABUSEIPDB_API_KEY`; a provider without a key is skipped. `--offline`, `--no-intel`, `MALSCOPE_NO_INTEL=1` and TLP `amber+strict`/`red` disable the stage.
 
 | Key | Default | Description |
 |---|---|---|

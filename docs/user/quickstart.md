@@ -36,7 +36,7 @@ When scanning a directory or several targets, the value of `--json/--md/--html` 
 ## 4. Enable AI scoring
 
 ```bash
-export MALSCOPE_AI_API_KEY='...'      # the key is read only from an environment variable
+malscope auth login                   # hidden prompt; stored in the OS keychain (or set MALSCOPE_AI_API_KEY)
 malscope scan suspicious.zip --json report.json
 ```
 

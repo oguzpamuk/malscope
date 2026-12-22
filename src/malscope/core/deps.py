@@ -43,6 +43,7 @@ OPTIONAL_PACKAGES: Final[dict[str, _Pkg]] = {
     "pycdlib": _Pkg("pycdlib", "pycdlib"),
     "py7zr": _Pkg("py7zr", "py7zr"),
     "rarfile": _Pkg("rarfile", "rarfile"),
+    "keyring": _Pkg("keyring", "keyring"),
 }
 
 
@@ -57,6 +58,7 @@ EXTRAS: Final[dict[str, tuple[str, ...]]] = {
     "yara": ("yara-python",),
     "ai": ("anthropic",),
     "xml": ("defusedxml",),
+    "keyring": ("keyring",),
 }
 
 

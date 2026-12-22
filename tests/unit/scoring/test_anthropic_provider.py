@@ -30,7 +30,7 @@ from malscope.scoring.providers.base import (
 )
 from malscope.scoring.validate import LLM_OUTPUT_SCHEMA
 
-KEY = "sk-ant-TEST-CANARY-abcdef123456"
+KEY = "sk-ant-TEST-CANARY-abcdef123456"  # secret-scan: allow (test canary)
 
 
 def _req(**extra):

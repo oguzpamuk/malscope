@@ -3,7 +3,8 @@
 # Lowest-precedence source: CLI > MALSCOPE_* env > --config FILE >
 # ~/.config/malscope/config.toml > this file (FR-44). Values must stay equal to
 # the dataclass defaults in config/schema.py and safety/limits.py (unit-tested).
-# Secrets never live here: the AI key is read only from MALSCOPE_AI_API_KEY.
+# Secrets never live here: API keys come from `malscope auth login` (keychain or a
+# 0600 credentials file) or MALSCOPE_*_API_KEY environment variables.
 
 [limits]                                  # PRD NFR-03 + SEC-10 sub-limits
 max_root_size = 536870912                 # 512 MiB

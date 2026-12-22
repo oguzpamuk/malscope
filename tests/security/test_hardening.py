@@ -192,7 +192,8 @@ def test_orchestrator_is_not_dumpable_and_env_block_is_wiped():
         "print(json.dumps({'steps': steps, 'dumpable': dump, 'env': env,"
         " 'core': resource.getrlimit(resource.RLIMIT_CORE)}))\n"
     )
-    env = dict(os.environ, MALSCOPE_AI_API_KEY="sk-ant-TEST-WIPECANARY")
+    canary = "sk-ant-TEST-WIPECANARY"  # secret-scan: allow (test canary)
+    env = dict(os.environ, MALSCOPE_AI_API_KEY=canary)
     env["DB_PASSWORD"] = "PWCANARY"  # noqa: S105 - canary, not a secret
     out = subprocess.run(  # noqa: S603 - fixed interpreter and script
         [sys.executable, "-I", "-c", script], env=env, capture_output=True, timeout=60, check=True

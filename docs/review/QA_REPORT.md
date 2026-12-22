@@ -55,7 +55,7 @@ All commands were run as `cd malscope && PYTHONPATH=src python -m malscope ...`.
 | AC-24 | **PARTIAL** | `python tools/seclint.py src`: 0 errors, 223 warnings (mostly SL012 `re.compile`). The `eval/exec/subprocess` matches in `src` are only regex and docstring text. Bandit is not installed. |
 | AC-25 | **FAIL** | rc 2 for invalid config (broken TOML, unknown key, `api_key` in config): correct. But `traversal.zip` with a high finding (ARC-001 high, score 15) returned **rc 0** with `--fail-on high`. `--fail-on` looks at the final risk level, not at finding severity (BUG-08). |
 | AC-26 | **PARTIAL** | 1 MB PE: 2.45 s (target 3 s). 10 MB PE: **10.82 s** (target 10 s; not the reference machine). 50 files with `--jobs 4`: 15 s, i.e. an estimated ~5 min for 1000 files. The 50 MB/200-child zip was not tried. |
-| AC-27 | **PARTIAL** | With `MALSCOPE_AI_API_KEY=sk-ant-QA-SECRET-XYZ`, the key appears in none of the `-vv`, json, md, html and `--debug-ai-payload` outputs. There is **no** `config show` command (BUG-15). |
+| AC-27 | **PARTIAL** | With `MALSCOPE_AI_API_KEY=sk-ant-QA-SECRET-XYZ`, the key appears in none of the `-vv`, json, md, html and `--debug-ai-payload` outputs. There is **no** `config show` command (BUG-15). | <!-- secret-scan: allow -->
 | AC-28 | PASS | For `sample.bat.fixture` with no findings: "clean" (and its Turkish equivalent) does not appear in console, MD or HTML. The no-evidence statement and "Coverage: 98.5%" are shown. |
 | AC-29 | **PARTIAL** | Suite 1101 passed on 3.13. No pytest on 3.11 and 3.12; smoke scan of `autoopen.docm` rc 0. No coverage tool (pytest-cov), so line coverage could not be measured. |
 
@@ -261,7 +261,7 @@ Command: `scan F --no-ai --no-color -q --json R`. Because the user was root, a `
 | Broken TOML | `--config broken.toml` | rc 2: "invalid TOML (Expected ']' …)". |
 | Unknown key | `[ai] bogus=1` | rc 2: "unknown key 'ai[.]bogus'". The key name is defanged like a domain (same root cause as BUG-13). |
 | API key in config | `[ai] api_key="sk-ant-SECRET123"` | rc 2: "secret-like key 'ai.api_key' is not allowed …". The value is not written to the output. |
-| Key leakage | `MALSCOPE_AI_API_KEY=sk-ant-QA-SECRET-XYZ ... -vv --json --md --html --debug-ai-payload` | The value appears in none of the outputs. |
+| Key leakage | `MALSCOPE_AI_API_KEY=sk-ant-QA-SECRET-XYZ ... -vv --json --md --html --debug-ai-payload` | The value appears in none of the outputs. | <!-- secret-scan: allow -->
 | `config show` | | No such command; argparse "invalid choice" (BUG-15). |
 
 ---

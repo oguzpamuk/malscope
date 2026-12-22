@@ -162,23 +162,18 @@ malscope checks show OFF-002
 malscope config show
 ```
 
-Enable the AI score by putting your Anthropic API key in an environment variable — **never** in the config file (malscope refuses to start if it finds one there):
+Enable the AI score and the threat-intelligence lookups by saving your API keys once. The key is typed at a hidden prompt (never a command-line argument, so it is not in your shell history) and stored in the OS keychain:
 
 ```bash
-export MALSCOPE_AI_API_KEY="sk-ant-..."
-malscope scan suspicious.docm
+malscope auth login                          # Anthropic key (AI score)
+malscope auth login --provider virustotal    # VirusTotal (free public API: 4 lookups/minute)
+malscope auth login --provider abusech       # MalwareBazaar + URLhaus + ThreatFox (one free key)
+malscope auth login --provider abuseipdb     # AbuseIPDB
+malscope auth status                         # where each key comes from (value masked: …1a2b)
+malscope scan suspicious.docm                # --no-intel skips the lookups for one scan
 ```
 
-Without a key the scan still runs and the final score is the deterministic one; the report states why.
-
-Threat-intelligence lookups work the same way: each provider is used only when its key is set.
-
-```bash
-export MALSCOPE_VT_API_KEY="..."          # VirusTotal (free public API: 4 lookups/minute)
-export MALSCOPE_ABUSECH_API_KEY="..."     # MalwareBazaar + URLhaus + ThreatFox (one free key)
-export MALSCOPE_ABUSEIPDB_API_KEY="..."   # AbuseIPDB
-malscope scan suspicious.docm             # --no-intel skips the lookups for one scan
-```
+Keys are **never** read from the config file (malscope refuses to start if it finds one there). Without a key the scan still runs and the final score is the deterministic one; the report states why. Each threat-intelligence provider is used only when its key is set. See [API keys](#-api-keys) for the storage options.
 
 **Requirements:** Python 3.11+, Linux or macOS (on Windows, use WSL). Run as a normal user, not root.
 
@@ -292,10 +287,38 @@ done
 
 ---
 
+## 🔑 API keys
+
+`malscope auth login [--provider ai|virustotal|abusech|abuseipdb]` asks for the key at a hidden prompt (it needs an interactive terminal) and stores it in the best place available:
+
+| Store | When | Protection |
+|---|---|---|
+| OS keychain (macOS Keychain, Windows Credential Manager, Secret Service / KWallet) | `keyring` installed: `pip install -e ".[keyring]"` (included in `.[full]`) | Encrypted by the OS, unlocked with your login |
+| `~/.config/malscope/credentials.json` (`%APPDATA%\malscope` on Windows) | No keychain backend | File `0600`, folder `0700`, written atomically; stale copies removed when a key moves to the keychain |
+
+A scan looks up each key in this order: **environment variable → keychain → credentials file**. Environment variables (`MALSCOPE_AI_API_KEY`, `MALSCOPE_VT_API_KEY`, `MALSCOPE_ABUSECH_API_KEY`, `MALSCOPE_ABUSEIPDB_API_KEY`) suit CI and containers and always win. The store is read only when the stage that needs the key will run (not with `--offline`, `--no-ai`, `--no-intel` or TLP `amber+strict`/`red` for intel). Wherever it comes from, the key is held in memory only, removed from the environment before any worker starts, and never logged, printed or written to a report. `malscope auth logout --provider …` deletes it from both stores.
+
+## 🚫 Secret check for git
+
+The repository ships git hooks that stop a commit or push which would leak a key, a credentials file or a sample:
+
+```bash
+scripts/install-hooks.sh            # once per clone: git config core.hooksPath .githooks
+scripts/check-secrets.sh --status   # check everything `git status` shows (staged, modified, untracked)
+```
+
+| Hook / mode | Checks |
+|---|---|
+| `pre-commit` → `--staged` | Lines being committed |
+| `pre-push` → `--all` | Every tracked file |
+| `--status` (manual) | Staged + modified + untracked files: run it before `git add` |
+
+It looks for API keys and tokens (Anthropic, `MALSCOPE_*`/VirusTotal/abuse.ch/AbuseIPDB assignments, GitHub, AWS, Slack, Google, generic `api_key`/`token`/`password` values, private-key blocks), sensitive files (`.env`, `credentials.json`, `*.pem`, `*.key`, SSH keys, `intel-cache.json`, `malscope-reports/`) and executables (MZ/ELF/Mach-O headers — samples never belong in git). Matches are shown as `file:line <hidden>`; the value is never printed. Deliberate test values: add `secret-scan: allow` to the line, or a path to `.secretscan-allow`.
+
 ## 🤖 AI stage & privacy
 
 - **Provider:** Anthropic Claude via the Messages API (uses the `anthropic` SDK if installed, otherwise plain HTTPS from the standard library). Model, timeout and retries are configurable (`[ai]` in the config).
-- **Key:** `MALSCOPE_AI_API_KEY` only. `ANTHROPIC_API_KEY` is used only if you opt in with `ai.allow_anthropic_env_key = true`, so a key that happens to be in your shell is not consent to send data.
+- **Key:** `malscope auth login` (keychain / private file) or `MALSCOPE_AI_API_KEY`. `ANTHROPIC_API_KEY` is used only if you opt in with `ai.allow_anthropic_env_key = true`, so a key that happens to be in your shell is not consent to send data.
 - **What is masked before sending:** e-mail addresses, user names and home paths, internal IPs/hostnames, organisation keywords, URL query strings, secrets (`password=`, tokens, JWTs, PEM keys, AWS keys), Turkish ID numbers, IBANs, card numbers. If masking fails, nothing is sent.
 - **TLP:** `--tlp red` disables the AI entirely; `amber+strict` and `red` also stop hashes from being sent.
 - **See it yourself:** `--debug-ai-payload payload.json` writes the exact masked payload to a private file.
@@ -377,11 +400,12 @@ Still, you are handling malware: run malscope as an unprivileged user, keep samp
 ## 🧪 Quality gates
 
 ```bash
-python -m pytest -q                       # 1,978 tests: unit, integration, security, QA, calibration, ReDoS
+python -m pytest -q                       # 1,995 tests: unit, integration, security, QA, calibration, ReDoS
 ruff check src tests tools && black --check src tests tools
 mypy --strict src/malscope
 python tools/seclint.py src               # forbidden-API scan (eval, pickle, subprocess, extractall …)
 python tools/catalog_sync.py              # registered checks == catalogue
+scripts/check-secrets.sh --all            # no keys, credentials files or executables in tracked files
 ```
 
 All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/fixture-builders.md) — inert files with marker strings, `.invalid` domains and documentation IP ranges. **The repository contains no real malware.**
@@ -393,10 +417,11 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 ```
 .
 ├── README.md · CHANGELOG.md · CONTRIBUTING.md · SECURITY.md · LICENSE · NOTICE
-├── pyproject.toml                  # stdlib-only core; extras: pe, office, dotnet, lnk, yara, ai, xml, full, dev
+├── pyproject.toml                  # stdlib-only core; extras: pe, office, dotnet, lnk, yara, ai, xml, keyring, full, dev
 ├── .github/                        # issue & PR templates
+├── .githooks/                      # pre-commit / pre-push secret check
 ├── src/malscope/
-│   ├── cli/                        # scan · checks · config · version
+│   ├── cli/                        # scan · checks · config · auth · version
 │   ├── pipeline/                   # intake, walker, engine, aggregate, correlate, orchestrator
 │   ├── worker/                     # isolated worker process, supervisor, JSON IPC, network guard
 │   ├── analyzers/                  # typedetect + stdlib parsers (PE, .NET, ELF, OLE/VBA, OOXML, RTF, PDF, LNK, archives, HTML)
@@ -409,7 +434,8 @@ All test samples are generated in code by [`tests/fixtures/builders`](docs/dev/f
 │   ├── safety/                     # bounded I/O, safe names/fs/XML, text sanitising, defang
 │   ├── config/                     # defaults.toml + loader
 │   └── core/                       # models, check registry, contracts
-├── tests/                          # 1,978 tests; fixtures/builders generate harmless samples
+├── tests/                          # 1,995 tests; fixtures/builders generate harmless samples
+├── scripts/                        # check-secrets.sh · install-hooks.sh
 ├── tools/                          # seclint · catalog_sync · new_check · gen_config_doc
 └── docs/
     ├── user/                       # install, quick start, CLI reference, reading reports, AI & privacy

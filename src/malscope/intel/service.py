@@ -48,17 +48,28 @@ _FATAL_NOTES: Final = ("API key rejected", "rate limit or quota exceeded")
 Transport = Callable[[str, str, Mapping[str, str], "bytes | None", float], tuple[int, bytes]]
 
 
-def take_intel_keys(environ: MutableMapping[str, str] | None = None) -> dict[str, SecretValue]:
+def take_intel_keys(
+    environ: MutableMapping[str, str] | None = None, *, use_store: bool = False
+) -> dict[str, SecretValue]:
     """Read the provider API keys and delete the variables (SEC-72).
 
-    Returns ``{env_name: secret}`` for every variable that is set.
+    With ``use_store``, a key missing from the environment is taken from
+    ``malscope auth login`` storage (OS credential store or private file).
+    Returns ``{env_name: secret}`` for every key found.
     """
+    from malscope import credentials
+
     env = os.environ if environ is None else environ
+    by_env = {p.env: p.name for p in credentials.PROVIDERS.values()}
     out: dict[str, SecretValue] = {}
     for name in sorted({p.env for p in PROVIDERS}):
-        raw = env.pop(name, None)
+        raw = (env.pop(name, None) or "").strip()
         if raw:
-            out[name] = SecretValue(raw.strip(), name)
+            out[name] = SecretValue(raw, name)
+        elif use_store and name in by_env:
+            stored, source = credentials.lookup(by_env[name], environ={})
+            if stored:
+                out[name] = SecretValue(stored, source)
     return out
 
 
